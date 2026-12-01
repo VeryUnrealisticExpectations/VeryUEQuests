@@ -9,6 +9,9 @@ public interface EditorResourceSource {
     CompletableFuture<JsonObject> describe(String locale);
     CompletableFuture<byte[]> read(String path);
     CompletableFuture<List<String>> list(String path);
+    default CompletableFuture<byte[]> itemModels() {
+        return CompletableFuture.completedFuture(null);
+    }
     CompletableFuture<JsonObject> preview(JsonObject request);
     CompletableFuture<JsonObject> listQuestLanguages();
     CompletableFuture<JsonObject> readQuestLanguage(String locale);

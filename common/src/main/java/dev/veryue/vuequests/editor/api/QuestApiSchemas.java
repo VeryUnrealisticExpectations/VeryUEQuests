@@ -23,7 +23,8 @@ public class QuestApiSchemas {
         }
         JsonSchema type = JsonSchema.type("string");
         type.values = types;
-        JsonSchema value = new JsonSchema().description("An ID for exact, a namespace, a tag ID, a condition object, or a list of child criteria for and/or/not.");
+        JsonSchema value = new JsonSchema().description("An ID for exact, a namespace, a tag ID, a component check, or a list of child criteria for and/or/not. "
+                + "Component checks support presence, native equals, numeric range, and remaining_percent for minecraft:damage.");
         if (types.size() == 1) {
             value = JsonSchema.type("string").description("ID in the objective's registry or statistic value registry.");
         }

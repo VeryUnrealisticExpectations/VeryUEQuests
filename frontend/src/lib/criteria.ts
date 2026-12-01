@@ -27,7 +27,7 @@ export const criterionLabels: Readonly<Record<string, string>> = {
   not: 'None of',
 }
 
-export interface ComponentCondition { component: string; equals?: unknown }
+export interface ComponentCondition { component: string; equals?: unknown; range?: DoubleRange; remaining_percent?: DoubleRange }
 export interface DoubleRange { min?: number; max?: number; min_inclusive?: boolean; max_inclusive?: boolean }
 
 export function criteriaTarget(type: string): CriteriaTarget | undefined {
@@ -51,7 +51,7 @@ export function allowedCriteria(target: CriteriaTarget, depth = 1): string[] {
     types.push('tag')
   }
   if (target === 'item') {
-    types.push('durability', 'data_component', 'enchantment_tag')
+    types.push('data_component', 'enchantment_tag')
   }
   if (depth < MAX_CRITERIA_DEPTH) {
     types.push('and', 'or', 'not')
@@ -61,14 +61,6 @@ export function allowedCriteria(target: CriteriaTarget, depth = 1): string[] {
 
 export function exactCriterion(id: string): Criterion {
   return { type: 'exact', value: id }
-}
-
-export function parseCriteriaJson(text: string): { value: unknown } | undefined {
-  try {
-    return { value: JSON.parse(text) }
-  } catch {
-    return
-  }
 }
 
 export function exactId(criterion?: Criterion): string | undefined {
@@ -85,14 +77,33 @@ export function describeCriterion(criterion?: Criterion): string {
     return `${criterionLabels[type]} (${value.length})`
   }
   if (type === 'data_component' && isObject(value)) {
-    return typeof value.component === 'string' && value.component ? value.component : 'Data component'
+    const name = typeof value.component === 'string' && value.component ? value.component : 'Data component'
+    if (isObject(value.remaining_percent)) {
+      return name + ' · ' + rangeText(value.remaining_percent, '% remaining')
+    }
+    if (isObject(value.range)) {
+      return name + ' · ' + rangeText(value.range, '')
+    }
+    if (Object.hasOwn(value, 'equals')) {
+      return name + ' · ' + (typeof value.equals === 'object' ? 'Equals value' : '= ' + String(value.equals))
+    }
+    return name
   }
   if (type === 'durability' && isObject(value)) {
-    const start = value.min === undefined ? '' : `${value.min_inclusive === false ? '>' : '≥'} ${value.min}%`
-    const end = value.max === undefined ? '' : `${value.max_inclusive === false ? '<' : '≤'} ${value.max}%`
-    return `Durability ${start} ${end}`.trim()
+    return 'Durability · ' + rangeText(value, '% remaining')
   }
   return typeof value === 'string' && value ? value : criterionLabels[type] ?? type
+}
+
+function rangeText(range: Record<string, unknown>, unit: string) {
+  const bounds = []
+  if (range.min !== undefined) {
+    bounds.push(`${range.min_inclusive === false ? '>' : '≥'} ${range.min}`)
+  }
+  if (range.max !== undefined) {
+    bounds.push(`${range.max_inclusive === false ? '<' : '≤'} ${range.max}`)
+  }
+  return bounds.length ? bounds.join(' ') + unit : 'Choose bounds'
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -112,7 +123,7 @@ export function criterionProblem(criterion: unknown, target: CriteriaTarget, dep
   if (depth > MAX_CRITERIA_DEPTH || (depth === MAX_CRITERIA_DEPTH && isGroup(type))) {
     return 'Criteria may have at most 16 levels.'
   }
-  if (!allowedCriteria(target, depth).includes(type)) {
+  if (!allowedCriteria(target, depth).includes(type) && !(target === 'item' && type === 'durability')) {
     return type.includes(':') && isResourceId(type) && target !== 'dimension' && target !== 'statistic'
       ? undefined : 'This filter is unavailable for the objective.'
   }
@@ -134,17 +145,33 @@ export function criterionProblem(criterion: unknown, target: CriteriaTarget, dep
     return 'Choose a valid tag ID.'
   } else if (type === 'data_component' && (!isObject(value) || !isResourceId(value.component))) {
     return 'Choose a data component.'
+  } else if (type === 'data_component' && isObject(value)) {
+    const operators = ['equals', 'range', 'remaining_percent'].filter(operator => Object.hasOwn(value, operator))
+    if (operators.length > 1) {
+      return 'Choose one component comparison.'
+    }
+    if (value.remaining_percent !== undefined && value.component !== 'minecraft:damage' && value.component !== 'damage') {
+      return 'Remaining durability requires the damage component.'
+    }
+    if (value.range !== undefined || value.remaining_percent !== undefined) {
+      const percent = value.remaining_percent !== undefined
+      return rangeProblem(percent ? value.remaining_percent : value.range, percent)
+    }
   } else if (type === 'durability') {
-    if (!isObject(value) || (value.min === undefined && value.max === undefined)) {
-      return 'Enter a minimum or maximum remaining durability.'
-    }
-    const min = value.min ?? 0
-    const max = value.max ?? 100
-    if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)
-        || min < 0 || max > 100 || min > max
-        || (min === max && ((value.min !== undefined && value.min_inclusive === false) || (value.max !== undefined && value.max_inclusive === false)))) {
-      return 'Durability needs a non-empty range between 0 and 100 percent.'
-    }
+    return rangeProblem(value, true)
+  }
+}
+
+function rangeProblem(value: unknown, percent: boolean): string | undefined {
+  if (!isObject(value) || (value.min === undefined && value.max === undefined)) {
+    return 'Enter a minimum or maximum.'
+  }
+  const min = value.min ?? (percent ? 0 : -Number.MAX_VALUE)
+  const max = value.max ?? (percent ? 100 : Number.MAX_VALUE)
+  if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)
+      || (percent && (min < 0 || max > 100)) || min > max
+      || (min === max && ((value.min !== undefined && value.min_inclusive === false) || (value.max !== undefined && value.max_inclusive === false)))) {
+    return percent ? 'Enter a non-empty range between 0 and 100 percent.' : 'Enter a non-empty numeric range.'
   }
 }
 

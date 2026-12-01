@@ -4,7 +4,6 @@ import { dependencyProblem } from './quests.ts'
 import { isAttributeAmount, MAX_OBJECTIVE_COUNT, objectiveCount, taskEditorId, taskProblem } from './taskEditor.ts'
 import type { TaskKind } from './taskEditor.ts'
 import { isRegistryId } from './registryPicker.ts'
-import { parseCriteriaJson } from './criteria.ts'
 
 export const questStages = [
   { id: 'details', label: 'Details' },
@@ -35,14 +34,12 @@ export function integerInput(text: string, min: number, max = Number.MAX_SAFE_IN
   }
 }
 
-export function jsonObjectInput(text: string): Record<string, unknown> | undefined {
+function isObjectDraft(text: string): boolean {
   try {
     const value: unknown = JSON.parse(text)
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      return value as Record<string, unknown>
-    }
+    return !!value && typeof value === 'object' && !Array.isArray(value)
   } catch {
-    return undefined
+    return false
   }
 }
 
@@ -161,14 +158,8 @@ export function questIssues(draft: Quest, rows: TaskRows, inputs: InputDrafts, s
       for (const field of ['components', 'fields']) {
         const target = taskInputId(key, field)
         const raw = inputs[target]
-        if (raw !== undefined && !jsonObjectInput(raw)) {
-          issues.push({ stage, target, taskKey: key, message: label + (field === 'components' ? 'Item components' : 'Custom fields') + ' must be a JSON object.' })
-        }
-      }
-      const criteriaPrefix = taskInputId(key, 'criteria-')
-      for (const [target, raw] of Object.entries(inputs)) {
-        if (target.startsWith(criteriaPrefix) && target.endsWith('-value') && !parseCriteriaJson(raw)) {
-          issues.push({ stage, target, taskKey: key, message: label + 'Enter a valid criteria JSON value.' })
+        if (raw !== undefined && !isObjectDraft(raw)) {
+          issues.push({ stage, target, taskKey: key, message: label + 'Review the unfinished component fields.' })
         }
       }
       const problem = taskProblem(task, kind)

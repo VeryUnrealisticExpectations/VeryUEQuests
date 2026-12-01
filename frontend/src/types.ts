@@ -115,7 +115,12 @@ export interface Catalog {
   biomes?: string[]
   structures?: string[]
   statisticTypes?: { id: string; name: string; values: string[] }[]
-  criteria?: { components: Record<string, boolean>; tags: Partial<Record<CriteriaTarget | 'enchantment', string[]>> }
+  criteria?: {
+    components: Record<string, boolean>
+    componentExamples?: Record<string, unknown>
+    numericComponents?: string[]
+    tags: Partial<Record<CriteriaTarget | 'enchantment', string[]>>
+  }
   objectiveTypes: TypeEntry[]
   rewardTypes: TypeEntry[]
 }

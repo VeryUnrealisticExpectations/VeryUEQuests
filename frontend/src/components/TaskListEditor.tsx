@@ -2,11 +2,13 @@ import type { Catalog, Task } from '../types.ts'
 import { labelFor } from '../lib/quests.ts'
 import { customTaskFields, taskDisplayIcon, updateCustomTaskFields } from '../lib/taskEditor.ts'
 import type { TaskKind } from '../lib/taskEditor.ts'
-import { attributeAmountInput, integerInput, jsonObjectInput, taskInputId, taskQuantity } from '../lib/questWizard.ts'
+import { attributeAmountInput, integerInput, taskInputId, taskQuantity } from '../lib/questWizard.ts'
 import type { InputDrafts, TaskRow } from '../lib/questWizard.ts'
 import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
-import { JsonField } from './JsonField.tsx'
+import { ItemComponentFields } from './ItemComponentFields.tsx'
+import { ValueEditor, valueFields, ValueSummary } from './ValueEditor.tsx'
+import type { OpenPicker } from './ValuePicker.tsx'
 import { criteriaTarget, describeCriterion, exactId } from '../lib/criteria.ts'
 
 interface TaskListEditorProps {
@@ -20,15 +22,15 @@ interface TaskListEditorProps {
   onChange: (key: string, task: Task) => void
   onRemove: (key: string) => void
   onPick: (key: string) => void
+  onOpenPicker: OpenPicker
   onChooseType: (key?: string) => void
 }
 
 export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigger, onInput, onChange, onRemove,
-  onPick, onChooseType }: TaskListEditorProps) {
+  onPick, onOpenPicker, onChooseType }: TaskListEditorProps) {
   const addId = 'quest-add-' + kind
   const types = kind === 'objective' ? catalog.objectiveTypes : catalog.rewardTypes
   return <>
-    <p className="wizard-helper">{kind === 'objective' ? 'What must the player do?' : 'What does the player earn?'}</p>
     <div className="wizard-task-list">
       {rows.map(({ key, task }, index) => {
         const targetId = taskInputId(key, 'target')
@@ -40,6 +42,7 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
         const amountText = inputs[amountId] ?? String(task.amount ?? '')
         const isItem = task.type === 'vuequests:item'
         const inlineOnly = task.type === 'vuequests:experience' || task.type === 'vuequests:experience_levels' || task.type === 'vuequests:acknowledgement'
+        const pickerTask = kind === 'reward' && ['vuequests:item', 'vuequests:advancement', 'vuequests:loot_table', 'vuequests:attribute'].includes(task.type)
         const target = taskTarget(kind, task, catalog)
         const label = taskTypeLabel(kind, task.type)
         const changeQuantity = (text: string) => {
@@ -61,7 +64,7 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
           <div className="wizard-task-row">
             <button type="button" id={targetId} className="wizard-task-target" aria-label={'Edit ' + kind + ' ' + (index + 1) + ': ' + label}
               aria-expanded={inlineOnly ? undefined : activeTrigger === targetId}
-              aria-controls={inlineOnly ? undefined : 'quest-wizard-panel'} onClick={() => onPick(key)}>
+              aria-controls={inlineOnly ? undefined : pickerTask ? 'quest-wizard-picker' : 'quest-wizard-panel'} onClick={() => onPick(key)}>
               <ItemIcon id={taskDisplayIcon(kind, task)} epoch={epoch} />
               <span><strong>{target || label}</strong>{target && <small>{label}</small>}</span>
             </button>
@@ -86,17 +89,11 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
           </div>
           <div className="wizard-task-actions">
             <button type="button" id={typeId} className="mc-button mc-button--small" aria-expanded={activeTrigger === typeId}
-              aria-controls="quest-wizard-panel" onClick={() => onChooseType(key)}>Change type</button>
+              aria-controls="quest-wizard-picker" onClick={() => onChooseType(key)}>Change type</button>
             {isItem && <details className="advanced-fields">
               <summary>Item components</summary>
-              <JsonField id={componentsId} label="Components" text={inputs[componentsId] ?? JSON.stringify(task.item?.components ?? {}, null, 2)}
-                onChange={text => {
-                  onInput(componentsId, text)
-                  const components = jsonObjectInput(text)
-                  if (components) {
-                    onChange(key, { ...task, item: { ...task.item, id: task.item?.id ?? '', components } })
-                  }
-                }} />
+              <div id={componentsId}><ItemComponentFields value={task.item?.components} catalog={catalog} open={onOpenPicker}
+                onChange={components => onChange(key, { ...task, item: { ...task.item, id: task.item?.id ?? '', components } })} /></div>
             </details>}
           </div>
         </div>
@@ -104,7 +101,7 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
     </div>
     {!rows.length && <p className="muted">No {kind === 'objective' ? 'objectives' : 'rewards'} yet.</p>}
     <button type="button" id={addId} className={'mc-button wizard-add' + (activeTrigger === addId ? ' mc-button--green' : '')}
-      disabled={!types.length} aria-expanded={activeTrigger === addId} aria-controls="quest-wizard-panel" onClick={() => onChooseType()}>
+      disabled={!types.length} aria-expanded={activeTrigger === addId} aria-controls="quest-wizard-picker" onClick={() => onChooseType()}>
       <ButtonSymbol symbol="plus" /> Add {kind}
     </button>
   </>
@@ -130,27 +127,21 @@ export function TaskSummary({ kind, rows, catalog, epoch }: Pick<TaskListEditorP
         </div>
         {fields && Object.keys(fields).length > 0 && <details className="advanced-fields">
           <summary>{task.criteria ? 'Criteria' : components ? 'Item components' : 'Custom fields'}</summary>
-          <pre className="wizard-summary-payload">{JSON.stringify(fields, null, 2)}</pre>
+          <ValueSummary value={fields} />
         </details>}
       </li>
     })}
   </ul>
 }
 
-export function CustomTaskEditor({ kind, row, catalog, inputs, onInput, onChange }:
-  Pick<TaskListEditorProps, 'kind' | 'catalog' | 'inputs' | 'onInput' | 'onChange'> & { row: TaskRow }) {
+export function CustomTaskEditor({ kind, row, catalog, onChange }:
+  Pick<TaskListEditorProps, 'kind' | 'catalog' | 'onChange'> & { row: TaskRow }) {
   const { key, task } = row
   const id = taskInputId(key, 'fields')
   const types = kind === 'objective' ? catalog.objectiveTypes : catalog.rewardTypes
   const fields = types.find(type => type.id === task.type)?.fields
-  return <JsonField id={id} label={fields?.length ? 'Fields (' + fields.join(', ') + ')' : 'Custom fields'}
-    text={inputs[id] ?? JSON.stringify(customTaskFields(kind, task), null, 2)} onChange={text => {
-      onInput(id, text)
-      const value = jsonObjectInput(text)
-      if (value) {
-        onChange(key, updateCustomTaskFields(kind, task, value))
-      }
-    }} />
+  return <div id={id} tabIndex={-1}><ValueEditor label="Custom fields" value={customTaskFields(kind, task)}
+    fixedType fieldNames={fields} onChange={value => onChange(key, updateCustomTaskFields(kind, task, valueFields(value)))} /></div>
 }
 
 function taskTarget(kind: TaskKind, task: Task, catalog: Catalog): string | undefined {

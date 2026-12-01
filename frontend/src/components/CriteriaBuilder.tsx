@@ -1,209 +1,190 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import type { Catalog, CriteriaTarget, Criterion, Task } from '../types.ts'
-import { allowedCriteria, criterionLabels, criterionName, exactCriterion, exactIds, isGroup, parseCriteriaJson } from '../lib/criteria.ts'
+import { allowedCriteria, criterionLabels, criterionName, describeCriterion, exactCriterion, exactIds, isGroup } from '../lib/criteria.ts'
 import type { ComponentCondition, DoubleRange } from '../lib/criteria.ts'
-import type { InputDrafts } from '../lib/questWizard.ts'
-import { taskInputId } from '../lib/questWizard.ts'
-import { RegistryPicker } from './RegistryPicker.tsx'
+import { componentDefault, ItemComponentValue, numericComponent } from './ItemComponentFields.tsx'
+import { ValueEditor, valueFields } from './ValueEditor.tsx'
+import { idEntries, PickerField } from './ValuePicker.tsx'
+import type { OpenPicker } from './ValuePicker.tsx'
 
 interface CriteriaBuilderProps {
   task: Task
   target: CriteriaTarget
   catalog: Catalog
-  epoch: number
-  rowKey: string
-  inputs: InputDrafts
-  onInput: (id: string, text: string) => void
-  clearInputs: (prefix: string) => void
+  onPick: OpenPicker
   onChange: (criterion: Criterion) => void
 }
 
-export function CriteriaBuilder({ task, target, catalog, epoch, rowKey, inputs, onInput, clearInputs, onChange }: CriteriaBuilderProps) {
+export function CriteriaBuilder({ task, target, catalog, onPick, onChange }: CriteriaBuilderProps) {
   const ids = useMemo(() => exactIds(target, catalog, task.stat_type), [target, catalog, task.stat_type])
   const namespaces = useMemo(() => [...new Set(ids.map(id => id.split(':')[0]))].sort(), [ids])
-  return <CriterionEditor
-    node={task.criteria ?? exactCriterion('')} target={target} depth={1} path={taskInputId(rowKey, 'criteria-root')}
-    ids={ids} namespaces={namespaces} catalog={catalog} epoch={epoch} inputs={inputs} onInput={onInput}
-    clearInputs={clearInputs} onChange={onChange} />
+  return <div className="criteria-list">
+    <CriterionRow node={task.criteria ?? exactCriterion('')} target={target} catalog={catalog}
+      depth={1} ids={ids} namespaces={namespaces} onPick={onPick} onChange={onChange} />
+  </div>
 }
 
-interface CriterionEditorProps {
+interface CriterionRowProps {
   node: Criterion
   target: CriteriaTarget
   depth: number
-  path: string
   ids: string[]
   namespaces: string[]
   catalog: Catalog
-  epoch: number
-  inputs: InputDrafts
-  onInput: (id: string, text: string) => void
-  clearInputs: (prefix: string) => void
+  onPick: OpenPicker
   onChange: (criterion: Criterion) => void
+  onRemove?: () => void
 }
 
-function CriterionEditor(props: CriterionEditorProps) {
-  const { node, target, depth, path, ids, namespaces, catalog, epoch, inputs, onInput, clearInputs, onChange } = props
+function CriterionRow(props: CriterionRowProps) {
+  const { target, depth, ids, namespaces, catalog, onPick, onChange, onRemove } = props
+  const originalType = criterionName(props.node.type)
+  const node = originalType === 'durability'
+    ? { type: 'data_component', value: { component: 'minecraft:damage', remaining_percent: props.node.value } }
+    : props.node
   const type = criterionName(node.type)
   const choices = allowedCriteria(target, depth)
   const known = choices.includes(type)
-  const children = Array.isArray(node.value) ? node.value as Criterion[] : []
+  const grouped = known && isGroup(type)
+  const children = grouped && Array.isArray(node.value) ? node.value as Criterion[] : []
   const textValue = typeof node.value === 'string' ? node.value : ''
+  const [expanded, setExpanded] = useState(depth === 1 || node.value === '')
+  const [childKeys, setChildKeys] = useState(() => children.map((_, index) => index))
+  const nextChild = useRef(children.length)
+  const id = useId()
   const setValue = (value: unknown) => onChange({ ...node, value })
   const changeType = (next: string) => {
     if (next === type) {
       return
     }
-    if (isGroup(next) && isGroup(type)) {
-      onChange({ type: next, value: children })
-      return
-    }
-    clearInputs(path + '-')
     if (isGroup(next)) {
-      const child = textValue || typeof node.value === 'object' ? node : exactCriterion('')
-      onChange({ type: next, value: [child] })
-    } else if (next === 'data_component') {
-      onChange({ type: next, value: { component: '' } })
-    } else if (next === 'durability') {
-      onChange({ type: next, value: {} })
+      if (!grouped) {
+        setChildKeys([nextChild.current++])
+      }
+      onChange({ type: next, value: grouped ? children : [node] })
     } else {
-      onChange({ type: next, value: '' })
+      onChange({ type: next, value: next === 'data_component' ? { component: '' } : '' })
     }
   }
+  const exactRegistry = target === 'item' ? 'items' : target === 'entity' ? 'entities' : undefined
+  const exactKind = { item: 'items', entity: 'entities', biome: 'biomes', structure: 'structures',
+    advancement: 'advancements', dimension: 'dimensions', statistic: 'statistics' }[target]
+  const tags = type === 'enchantment_tag' ? catalog.criteria?.tags.enchantment : catalog.criteria?.tags[target]
 
-  return <div className="criteria-node">
-    {(choices.length > 1 || !known) && <label className="field">Match
-      <select data-panel-focus={depth === 1 || undefined} value={type} onChange={event => changeType(event.target.value)}>
-        {!known && <option value={type}>{type}</option>}
-        {choices.map(choice => <option key={choice} value={choice}>{criterionLabels[choice]}</option>)}
-      </select>
-    </label>}
-    {known && isGroup(type) && <>
-      <ol className="criteria-children">
-        {children.map((child, index) => <li key={index}>
-          <fieldset>
-            <legend>Condition {index + 1}</legend>
-            <CriterionEditor {...props} node={child} depth={depth + 1} path={`${path}-${index}`}
-              onChange={updated => setValue(children.map((entry, position) => position === index ? updated : entry))} />
-            {children.length > 1 && <button className="mc-button mc-button--small" type="button" onClick={() => {
-              for (let position = index; position < children.length; position++) {
-                clearInputs(`${path}-${position}-`)
-              }
-              for (let position = index + 1; position < children.length; position++) {
-                const prefix = `${path}-${position}-`
-                for (const [key, raw] of Object.entries(inputs)) {
-                  if (key.startsWith(prefix)) {
-                    onInput(`${path}-${position - 1}-${key.slice(prefix.length)}`, raw)
-                  }
-                }
-              }
-              setValue(children.filter((_, position) => position !== index))
-            }}>Remove condition</button>}
-          </fieldset>
-        </li>)}
-      </ol>
-      <button className="mc-button mc-button--small" type="button" onClick={() => setValue([...children, exactCriterion('')])}>
-        Add condition
-      </button>
+  return <>
+    <div className="criteria-row" data-child={depth > 1 || undefined}>
+      <div className="criteria-row-header">
+        <button type="button" className="criteria-toggle" aria-controls={id} aria-expanded={expanded}
+          data-panel-focus={depth === 1 || undefined} onClick={() => setExpanded(value => !value)}>
+          <span className="criteria-arrow" aria-hidden="true" />
+          <span>{describeCriterion(node)}</span>
+        </button>
+        {onRemove && <button type="button" className="mc-button mc-button--red mc-button--icon mc-button--small"
+          aria-label={'Remove ' + describeCriterion(node)} onClick={onRemove}>×</button>}
+      </div>
+      {expanded && <div className="criteria-row-body" id={id}>
+        {(choices.length > 1 || !known) && <select aria-label="Criterion type" value={type} onChange={event => changeType(event.target.value)}>
+          {!known && <option value={type}>{type}</option>}
+          {choices.map(choice => <option key={choice} value={choice}>{criterionLabels[choice]}</option>)}
+        </select>}
+        {known && type === 'exact' && <PickerField title={'Choose ' + exactKind} kind={exactKind}
+          value={textValue} registry={exactRegistry} entries={exactRegistry ? undefined : idEntries(ids)}
+          open={onPick} onChoose={setValue} />}
+        {known && type === 'namespace' && <PickerField title="Choose namespace" kind="namespaces" value={textValue}
+          entries={idEntries(namespaces)} validId={value => /^[a-z0-9_.-]+$/.test(value)} open={onPick} onChoose={setValue} />}
+        {known && (type === 'tag' || type === 'enchantment_tag') && <PickerField title={'Choose ' + criterionLabels[type].toLowerCase()}
+          kind={type === 'enchantment_tag' ? 'enchantment tags' : 'registry tags'} value={textValue}
+          entries={idEntries(tags ?? [])} validId={tagId} open={onPick} onChoose={setValue} />}
+        {known && type === 'data_component' && <ComponentFields value={valueFields(node.value) as unknown as ComponentCondition}
+          catalog={catalog} onPick={onPick} onChange={value => {
+            if (value.remaining_percent && !catalog.criteria?.numericComponents) {
+              onChange({ type: 'durability', value: value.remaining_percent })
+            } else {
+              setValue(value)
+            }
+          }} />}
+        {!known && <ValueEditor value={node.value} onChange={setValue} />}
+      </div>}
+    </div>
+    {expanded && grouped && <>
+      {children.map((child, index) => <CriterionRow key={childKeys[index] ?? index} {...props} depth={depth + 1} node={child}
+        onChange={updated => setValue(children.map((entry, position) => position === index ? updated : entry))}
+        onRemove={() => {
+          setChildKeys(keys => keys.filter((_, position) => position !== index))
+          setValue(children.filter((_, position) => position !== index))
+        }} />)}
+      <button type="button" className="mc-button mc-button--small criteria-add" onClick={() => {
+        const key = nextChild.current++
+        setChildKeys(keys => [...keys, key])
+        setValue([...children, exactCriterion('')])
+      }}>Add condition</button>
     </>}
-    {known && type === 'exact' && <CriteriaAutocomplete label="Registry ID" value={textValue} entries={ids} onChange={setValue}
-      focus={depth === 1 && choices.length === 1} />}
-    {known && type === 'exact' && depth === 1 && (target === 'item' || target === 'entity') &&
-      <RegistryPicker label={target === 'item' ? 'Browse items' : 'Browse entities'} value={textValue} catalog={catalog}
-        epoch={epoch} kind={target === 'item' ? 'items' : 'entities'} onChange={setValue} />}
-    {known && type === 'namespace' && <CriteriaAutocomplete label="Namespace" value={textValue} entries={namespaces} onChange={setValue} />}
-    {known && (type === 'tag' || type === 'enchantment_tag') && <CriteriaAutocomplete label={criterionLabels[type]}
-      value={textValue} entries={catalog.criteria?.tags[type === 'enchantment_tag' ? 'enchantment' : target] ?? []}
-      onChange={setValue} />}
-    {known && type === 'durability' && <DurabilityFields value={node.value as DoubleRange} onChange={setValue} />}
-    {known && type === 'data_component' && <ComponentFields
-      value={node.value as ComponentCondition} components={catalog.criteria?.components ?? {}} path={path} inputs={inputs}
-      onInput={onInput} clearInputs={clearInputs} onChange={setValue} />}
-    {!known && <CriteriaJsonInput id={path + '-value'} value={node.value} inputs={inputs} onInput={onInput} onChange={setValue} />}
-  </div>
+  </>
 }
 
-function CriteriaAutocomplete({ label, value, entries, onChange, focus }: {
-  label: string; value: string; entries: string[]; onChange: (value: string) => void; focus?: boolean
+function tagId(value: string) {
+  return /^#?[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value)
+}
+
+function RangeFields({ value, percent, onChange }: {
+  value: DoubleRange; percent: boolean; onChange: (range: DoubleRange) => void
 }) {
-  const id = useId()
-  const query = value.toLowerCase()
-  const options = entries.filter(entry => entry.includes(query)).slice(0, 100)
-  return <label className="field">{label}
-    <input data-panel-focus={focus || undefined} type="text" value={value} list={id} spellCheck={false}
-      onChange={event => onChange(event.target.value)} />
-    <datalist id={id}>{options.map(entry => <option key={entry} value={entry} />)}</datalist>
-  </label>
-}
-
-function DurabilityFields({ value, onChange }: { value: DoubleRange; onChange: (range: DoubleRange) => void }) {
   return <div className="criteria-range">
     {(['min', 'max'] as const).map(bound => {
-      const inclusive = `${bound}_inclusive` as const
-      return <div key={bound}>
-        <label className="field">{bound === 'min' ? 'Minimum remaining %' : 'Maximum remaining %'}
-          <input type="number" min={0} max={100} step="any" value={value[bound] ?? ''} onChange={event => {
-            const number = event.target.valueAsNumber
-            onChange({ ...value, [bound]: Number.isFinite(number) ? number : undefined })
-          }} />
+      const inclusive = bound === 'min' ? 'min_inclusive' : 'max_inclusive'
+      const label = bound === 'min' ? 'Minimum' : 'Maximum'
+      return <div key={bound} className="criteria-bound">
+        <label className="field">{label}{percent ? ' (%)' : ''}
+          <input type="number" min={percent ? 0 : undefined} max={percent ? 100 : undefined}
+            step="any" value={value[bound] ?? ''} onChange={event => {
+              const number = event.target.valueAsNumber
+              onChange({ ...value, [bound]: Number.isFinite(number) ? number : undefined })
+            }} />
         </label>
-        <label><input type="checkbox" checked={value[inclusive] !== false} disabled={value[bound] === undefined}
-          onChange={event => onChange({ ...value, [inclusive]: event.target.checked })} /> Include boundary</label>
+        <label className="check-field"><input type="checkbox" checked={value[inclusive] !== false} disabled={value[bound] === undefined}
+          onChange={event => onChange({ ...value, [inclusive]: event.target.checked })} />Inclusive</label>
       </div>
     })}
   </div>
 }
 
-function ComponentFields({ value, components, path, inputs, onInput, clearInputs, onChange }: {
-  value: ComponentCondition; components: Record<string, boolean>; path: string; inputs: InputDrafts
-  onInput: (id: string, text: string) => void; clearInputs: (prefix: string) => void; onChange: (value: ComponentCondition) => void
+function ComponentFields({ value, catalog, onPick, onChange }: {
+  value: ComponentCondition; catalog: Catalog; onPick: OpenPicker; onChange: (value: ComponentCondition) => void
 }) {
-  const id = path + '-value'
-  const equality = Object.hasOwn(value, 'equals')
-  const canCompare = components[value.component] !== false
+  const component = value.component ?? ''
+  const entries = catalog.criteria?.components ?? {}
+  const compare = component !== '' && entries[component] !== false
+  const range = compare && numericComponent(component, catalog)
+  const damage = component === 'minecraft:damage'
+  const operation = value.remaining_percent ? 'remaining_percent' : value.range ? 'range'
+    : Object.hasOwn(value, 'equals') ? 'equals' : 'present'
   return <>
-    <CriteriaAutocomplete label="Component ID" value={value.component} entries={Object.keys(components)}
-      onChange={component => {
-        if (components[component] === false) {
-          clearInputs(id)
-          onChange({ component })
-        } else {
-          onChange({ ...value, component })
+    <PickerField title="Choose data component" kind="data components" value={component}
+      entries={idEntries(Object.keys(entries))} open={onPick} onChoose={id => {
+        if (id !== component) {
+          onChange({ component: id })
         }
       }} />
-    <label className="field">Check
-      <select value={equality ? 'equals' : 'present'} onChange={event => {
-        if (event.target.value === 'equals') {
-          onInput(id, '')
-          onChange({ ...value, equals: null })
-        } else {
-          clearInputs(id)
-          onChange({ component: value.component })
-        }
-      }}>
-        <option value="present">Is present</option>
-        <option value="equals" disabled={!canCompare}>Equals value</option>
-      </select>
-    </label>
-    {equality && <CriteriaJsonInput id={id} value={value.equals} inputs={inputs} onInput={onInput}
-      onChange={equals => onChange({ ...value, equals })} />}
-  </>
-}
-
-function CriteriaJsonInput({ id, value, inputs, onInput, onChange }: {
-  id: string; value: unknown; inputs: InputDrafts; onInput: (id: string, text: string) => void; onChange: (value: unknown) => void
-}) {
-  const text = inputs[id] ?? JSON.stringify(value, null, 2) ?? ''
-  const invalid = parseCriteriaJson(text) === undefined
-  return <label className="field json-field">Value (JSON)
-    <textarea id={id} spellCheck={false} value={text} aria-invalid={invalid} rows={4} onChange={event => {
+    {component && <select aria-label="Component comparison" value={operation} onChange={event => {
       const next = event.target.value
-      onInput(id, next)
-      const parsed = parseCriteriaJson(next)
-      if (parsed !== undefined) {
-        onChange(parsed.value)
+      if (next === 'equals') {
+        onChange({ component, equals: componentDefault(component, catalog) })
+      } else if (next === 'range' || next === 'remaining_percent') {
+        onChange({ component, [next]: {} })
+      } else {
+        onChange({ component })
       }
-    }} />
-    {invalid && <small className="field-error">Enter a valid JSON value.</small>}
-  </label>
+    }}>
+      <option value="present">Is present</option>
+      {compare && <option value="equals">Equals</option>}
+      {(range || operation === 'range') && <option value="range">{damage ? 'Damage points in range' : 'In range'}</option>}
+      {damage && <option value="remaining_percent">Remaining durability in range</option>}
+    </select>}
+    {operation === 'equals' && <ItemComponentValue key={component} component={component} value={value.equals}
+      catalog={catalog} onChange={equals => onChange({ component, equals })} />}
+    {operation === 'range' && <RangeFields value={value.range ?? {}} percent={false}
+      onChange={range => onChange({ component, range })} />}
+    {operation === 'remaining_percent' && <RangeFields value={value.remaining_percent ?? {}} percent
+      onChange={remaining_percent => onChange({ component, remaining_percent })} />}
+  </>
 }

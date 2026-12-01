@@ -6,7 +6,7 @@ import {useEditorResources} from './hooks/useEditorResources.ts'
 import {allQuests, moveSection, removeQuests, sortSections, toggleQuestDependency, updateQuest} from './lib/quests.ts'
 import {localizeSections, questLanguageFields, sectionLanguageField} from './lib/questLanguages.ts'
 import {gameTextureUrl} from './lib/terrain.ts'
-import {rendererEpoch, setRendererAssets, subscribeRenderer} from './lib/itemRenderer.ts'
+import {rendererEpoch, setRendererAssets, subscribeRenderer, warmInventoryIcons} from './lib/itemRenderer.ts'
 import {EditorToolbar} from './components/EditorToolbar.tsx'
 import {SectionSidebar} from './components/SectionSidebar.tsx'
 import {QuestCanvas, type QuestReveal} from './components/QuestCanvas.tsx'
@@ -55,6 +55,11 @@ export default function App() {
         }
         setRendererAssets(revision, snapshot?.minecraftVersion ?? '26.3')
     }, [textContext.assetRevision, snapshot?.minecraftVersion])
+    useEffect(() => {
+        if (snapshot?.catalog.items && assetEpoch > 0) {
+            return warmInventoryIcons(snapshot.catalog.items)
+        }
+    }, [snapshot?.catalog.items, assetEpoch])
     useEffect(() => {
         const shortcut = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {

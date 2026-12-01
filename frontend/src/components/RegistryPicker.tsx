@@ -3,6 +3,7 @@ import type { Catalog } from '../types.ts'
 import { filterRegistry, inventoryColumns, inventoryWindow, INVENTORY_ROW_HEIGHT, INVENTORY_VISIBLE_ROWS,
   isRegistryId, moveInventorySelection, revealInventorySelection } from '../lib/registryPicker.ts'
 import { ItemIcon } from './ItemIcon.tsx'
+import { iconPriority } from '../lib/itemRenderer.ts'
 
 interface RegistryPickerProps {
   label: string
@@ -30,6 +31,7 @@ export function RegistryPicker({ label, value, onChange, catalog, epoch, kind = 
   const choices = useMemo(() => filterRegistry(catalog[kind], query), [catalog, kind, query])
   const rowColumns = kind === 'items' ? columns : 1
   const rowHeight = kind === 'items' ? INVENTORY_ROW_HEIGHT : 48
+  const viewportHeight = Math.min(INVENTORY_VISIBLE_ROWS, Math.ceil(choices.length / rowColumns)) * rowHeight
   const highlighted = Math.max(0, Math.min(active, choices.length - 1))
   const window = inventoryWindow(choices.length, rowColumns, scrollTop, rowHeight)
   const activeMounted = highlighted >= window.startRow * rowColumns && highlighted < window.endRow * rowColumns
@@ -120,22 +122,24 @@ export function RegistryPicker({ label, value, onChange, catalog, epoch, kind = 
     </div>
     {open && <div className="registry-inventory">
       <div ref={viewport} id={`${id}-options`} className="registry-inventory-scroll" role="listbox"
-        aria-label={`${label} ${kind}`} style={{ height: Math.min(INVENTORY_VISIBLE_ROWS, Math.ceil(choices.length / rowColumns)) * rowHeight }}
+        aria-label={`${label} ${kind}`} style={{ height: viewportHeight }}
         onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
         <div role="presentation" style={{ height: window.before }} />
         {Array.from({ length: window.endRow - window.startRow }, (_, offset) => {
           const row = window.startRow + offset
+          const visible = (row + 1) * rowHeight > scrollTop && row * rowHeight < scrollTop + viewportHeight
           return <div key={row} className="registry-inventory-row" role="presentation"
             style={{ height: rowHeight, gridTemplateColumns: kind === 'items' ? `repeat(${rowColumns}, 36px)` : '1fr' }}>
             {choices.slice(row * rowColumns, (row + 1) * rowColumns).map((entry, column) => {
               const index = row * rowColumns + column
+              const priority = !visible ? 0 : highlighted === index || entry.id === selected ? iconPriority.highlighted : iconPriority.inventory
               return <button key={entry.id} id={`${id}-option-${index}`} type="button" role="option" tabIndex={-1}
                 aria-selected={entry.id === selected} aria-setsize={choices.length} aria-posinset={index + 1}
                 aria-label={`${entry.name}, ${entry.id}`} title={`${entry.name}\n${entry.id}`}
                 className={`mc-button ${kind === 'items' ? 'registry-slot' : 'registry-entity-option'}${highlighted === index ? ' is-active' : ''}${entry.id === selected ? ' is-selected' : ''}`}
                 onMouseDown={event => event.preventDefault()} onMouseEnter={() => { setActive(index); setKeyboardBrowsing(false) }}
                 onClick={() => panel ? setCandidate(entry.id) : select(index)}>
-                <ItemIcon id={kind === 'entities' ? entry.item ?? 'minecraft:egg' : entry.id} epoch={epoch} />
+                <ItemIcon id={kind === 'entities' ? entry.item ?? 'minecraft:egg' : entry.id} epoch={epoch} viewportPriority={priority} />
                 {kind === 'entities' && <span><strong>{entry.name}</strong><small>{entry.id}</small></span>}
               </button>
             })}
@@ -152,7 +156,7 @@ export function RegistryPicker({ label, value, onChange, catalog, epoch, kind = 
         onMouseDown={event => event.preventDefault()} onClick={() => commit(rawId)}>Use {rawId}</button>}
     </div>}
     {panel && <div className="wizard-picker-selection">
-      {selected && <><ItemIcon id={selectedIcon} epoch={epoch} /><span>{selectedEntry?.name ?? selected}</span></>}
+      {selected && <><ItemIcon id={selectedIcon} epoch={epoch} viewportPriority={iconPriority.highlighted} /><span>{selectedEntry?.name ?? selected}</span></>}
       <button type="button" className="mc-button" disabled={!isRegistryId(selected)} onClick={() => commit(selected)}>
         Use {kind === 'items' ? 'item' : 'entity'}
       </button>

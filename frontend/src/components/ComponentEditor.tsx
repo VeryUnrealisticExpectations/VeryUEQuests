@@ -386,10 +386,10 @@ export function ComponentEditor({ label, value, onChange, textContext, multiline
   const open = (kind: ComponentInspectorKind, tokenId?: string) => {
     const leaf = tokenId ? projection.leaves.find(entry => entry.id === tokenId) : undefined
     const range = leaf ? { start: leaf.start, end: leaf.end } : inputSelection()
-    const initial = kind === 'json' ? leaf?.own ?? documentRef.current
+    const initial = kind === 'fields' ? leaf?.own ?? documentRef.current
       : kind === 'hover' ? { text: '', hover_event: (leaf?.style ?? activeStyle).hover_event ?? { action: 'show_text', value: '' } }
         : leaf?.own ?? (kind === 'translate' ? { translate: '', with: [] } : { keybind: 'key.jump' })
-    setInspector({ kind, initial, selection: range, whole: kind === 'json' && !leaf })
+    setInspector({ kind, initial, selection: range, whole: kind === 'fields' && !leaf })
   }
   const applyInspector = (next: ChatComponent) => {
     const editing = inspector!
@@ -523,7 +523,7 @@ export function ComponentEditor({ label, value, onChange, textContext, multiline
       {(activeStyle.hover_event !== undefined || activeStyle.hoverEvent !== undefined) && <button type="button" className="mc-button mc-button--small" onMouseDown={event => event.preventDefault()} onClick={() => applyStyle({ hover_event: null, hoverEvent: null })}>Remove hover</button>}
       <button type="button" className="mc-button mc-button--small" onMouseDown={event => event.preventDefault()} onClick={() => undo()}>Undo</button>
       <button type="button" className="mc-button mc-button--small" onMouseDown={event => event.preventDefault()} onClick={() => undo(true)}>Redo</button>
-      <button type="button" className="mc-button mc-button--small" onClick={() => open('json')}>JSON</button>
+      <button type="button" className="mc-button mc-button--small" onClick={() => open('fields')}>Fields</button>
     </div>
     <div className="component-color-palette" aria-label="Minecraft colors">{Object.entries(COMPONENT_COLORS).map(([name, color]) => <button key={name}
       type="button" className="mc-button mc-button--small mc-button--icon component-color-swatch" aria-label={name.replaceAll('_', ' ')} aria-pressed={activeStyle.color === name}
@@ -542,7 +542,7 @@ export function ComponentEditor({ label, value, onChange, textContext, multiline
       {projection.leaves.some(leaf => leaf.kind === 'atomic') && <div className="component-token-list" aria-label={`${label} embedded components`}>
         {projection.leaves.filter(leaf => leaf.kind === 'atomic').map(leaf => <button key={leaf.id} type="button" className="mc-button mc-button--small component-token-button"
           onClick={() => open(typeof leaf.own !== 'string' && !Array.isArray(leaf.own) && leaf.own.translate ? 'translate'
-            : typeof leaf.own !== 'string' && !Array.isArray(leaf.own) && leaf.own.keybind ? 'keybind' : 'json', leaf.id)}>
+            : typeof leaf.own !== 'string' && !Array.isArray(leaf.own) && leaf.own.keybind ? 'keybind' : 'fields', leaf.id)}>
           {typeof leaf.own !== 'string' && !Array.isArray(leaf.own) && leaf.own.translate ? `Translate: ${leaf.own.translate}`
             : typeof leaf.own !== 'string' && !Array.isArray(leaf.own) && leaf.own.keybind ? `Keybind: ${leaf.own.keybind}` : 'Native component'}</button>)}
       </div>}
@@ -727,7 +727,7 @@ export function ComponentEditor({ label, value, onChange, textContext, multiline
       {formatting}
     </DraggablePopup>}
     {active && inspector && <DraggablePopup title={inspector.kind === 'translate' ? 'Translation' : inspector.kind === 'keybind' ? 'Keybind'
-      : inspector.kind === 'hover' ? 'Hover event' : 'Component JSON'} anchor={popupAnchor} focusOnOpen={docked}
+      : inspector.kind === 'hover' ? 'Hover event' : 'Component fields'} anchor={popupAnchor} focusOnOpen={docked}
       onClose={closeInspector} className="component-inspector-popup">
       <ComponentInspector key={`${inspector.kind}-${JSON.stringify(inspector.selection)}`} kind={inspector.kind} initial={inspector.initial}
         textContext={textContext} catalog={catalog} epoch={epoch} onApply={applyInspector} onClose={closeInspector} />
