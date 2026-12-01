@@ -87,7 +87,7 @@ export function SectionSidebar({sections, selected, epoch, textContext, disabled
             </button>
       </div>)}
       {!sections.length && <div className="sidebar-empty"><p>Your quest book starts here.</p>
-        <button className="mc-button mc-button--green" type="button" disabled={disabled} onClick={onAdd}>+ Add section
+        <button className="mc-button mc-button--green" type="button" disabled={disabled} onClick={onAdd}><ButtonSymbol symbol="plus" /> Add section
         </button>
       </div>}
     </nav>

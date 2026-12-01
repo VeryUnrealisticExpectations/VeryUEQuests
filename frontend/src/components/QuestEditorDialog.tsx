@@ -1,7 +1,7 @@
 import {useLayoutEffect, useMemo, useState} from 'react'
 import type {ReactNode} from 'react'
 import type {Catalog, ComponentTextContext, Position, Quest, Section, Task} from '../types.ts'
-import {DEFAULT_QUEST_BACKGROUND, dependencyProblem, newQuest, newTask} from '../lib/quests.ts'
+import {DEFAULT_QUEST_BACKGROUND, dependencyProblem, newQuest, newTask, setPrerequisite} from '../lib/quests.ts'
 import {changeTaskType, taskEditorId} from '../lib/taskEditor.ts'
 import type {TaskKind} from '../lib/taskEditor.ts'
 import {
@@ -32,6 +32,7 @@ import {CriteriaBuilder} from './CriteriaBuilder.tsx'
 import {ValuePicker} from './ValuePicker.tsx'
 import type {PickerRequest} from './ValuePicker.tsx'
 import {criteriaTarget} from '../lib/criteria.ts'
+import {registryEntries} from '../lib/registryPicker.ts'
 import {WizardDialog} from './WizardDialog.tsx'
 
 type DetailPicker = QuestTextField | 'icon' | 'background'
@@ -120,7 +121,9 @@ export function QuestEditorDialog({
         }
         return [{...draft, display: editable}, {...draft, display: localized}]
     }, [draft, fields, updates])
-    const issues = useMemo(() => questIssues(editableDraft, rows, inputs, sections), [editableDraft, rows, inputs, sections])
+    const componentFields = catalog.criteria?.componentFields
+    const issues = useMemo(() => questIssues(editableDraft, rows, inputs, sections, componentFields),
+        [editableDraft, rows, inputs, sections, componentFields])
     const blocked = useMemo(() => blockedPrerequisites(sections, draft.quest_id), [sections, draft.quest_id])
     const selected = panel?.kind === 'task' || panel?.kind === 'type'
         ? rows[panel.taskKind].find(row => row.key === panel.key) : undefined
@@ -223,7 +226,7 @@ export function QuestEditorDialog({
     const selectPrerequisite = (id: string, checked: boolean) => {
         setDependencyError('')
         if (checked) {
-            const next = {...draft, dependencies: [...new Set([...draft.dependencies, id])]}
+            const next = {...draft, dependencies: setPrerequisite(draft.dependencies, id, true)}
             const problem = dependencyProblem(sectionsWithDraft(sections, next))
             if (problem) {
                 setDependencyError(problem);
@@ -231,7 +234,7 @@ export function QuestEditorDialog({
             }
             setBase(current => ({...current, dependencies: next.dependencies}))
         } else {
-            setBase(current => ({...current, dependencies: current.dependencies.filter(entry => entry !== id)}))
+            setBase(current => ({...current, dependencies: setPrerequisite(current.dependencies, id, false)}))
         }
     }
     const goToPrerequisite = (id: string) => {
@@ -301,13 +304,8 @@ export function QuestEditorDialog({
         const target = panel.taskKind === 'objective' ? criteriaTarget(task.type) : undefined
         if (target && task.type !== 'vuequests:travel_coordinates' && task.type !== 'vuequests:statistic') {
             panelTitle = 'Match criteria'
-            panelContent = <>
-                <CriteriaBuilder key={key + task.type} task={task} target={target} catalog={catalog} onPick={openPicker}
-                                 onChange={criteria => updateTask(panel.taskKind, key, {...task, criteria})}/>
-                <div className="wizard-panel-actions">
-                    <button type="button" className="mc-button" onClick={close}>Done</button>
-                </div>
-            </>
+            panelContent = <CriteriaBuilder key={key + task.type} task={task} target={target} catalog={catalog} onPick={openPicker}
+                                            onChange={criteria => updateTask(panel.taskKind, key, {...task, criteria})}/>
         } else if (task.type === 'vuequests:item') {
             directPicker = true
             panelTitle = 'Choose reward item'
@@ -324,7 +322,7 @@ export function QuestEditorDialog({
             directPicker = true
             panelTitle = 'Choose loot table'
             panelContent = <ResourceIdPicker key={key} kind="loot tables"
-                                             entries={(catalog.lootTables ?? []).map(id => ({id, name: id}))}
+                                             entries={registryEntries(catalog.lootTables ?? [])}
                                              value={task.loot_table ?? ''}
                                              onChoose={loot_table => commit({loot_table})}/>
         } else if (task.type === 'vuequests:attribute') {
@@ -334,17 +332,11 @@ export function QuestEditorDialog({
                                              value={task.attribute ?? ''} onChoose={attribute => commit({attribute})}/>
         } else if (task.type === 'vuequests:travel_coordinates' || task.type === 'vuequests:statistic') {
             panelTitle = task.type === 'vuequests:statistic' ? 'Choose statistic' : 'Edit travel coordinates'
-            panelContent = <>
-                {task.type === 'vuequests:statistic'
-                    ? <StatisticTaskEditor key={key} task={task} catalog={catalog} onPick={openPicker}
+            panelContent = task.type === 'vuequests:statistic'
+                ? <StatisticTaskEditor key={key} task={task} catalog={catalog} onPick={openPicker}
+                                       onChange={changed => updateTask(panel.taskKind, key, changed)}/>
+                : <TravelCoordinatesEditor task={task} rowKey={key} catalog={catalog} inputs={inputs} onInput={input} onPick={openPicker}
                                            onChange={changed => updateTask(panel.taskKind, key, changed)}/>
-                    :
-                    <TravelCoordinatesEditor task={task} rowKey={key} catalog={catalog} inputs={inputs} onInput={input} onPick={openPicker}
-                                             onChange={changed => updateTask(panel.taskKind, key, changed)}/>}
-                <div className="wizard-panel-actions">
-                    <button type="button" className="mc-button" onClick={close}>Done</button>
-                </div>
-            </>
         } else if (task.type === 'vuequests:command') {
             panelTitle = 'Edit reward command'
             panelContent = <>
@@ -355,18 +347,11 @@ export function QuestEditorDialog({
                 </label>
                 <p className="muted">Runs at permission level 2. Use @s for the claimant, or another selector such as
                     @a.</p>
-                <div className="wizard-panel-actions">
-                    <button type="button" className="mc-button" onClick={close}>Done</button>
-                </div>
             </>
         } else {
             panelTitle = 'Edit ' + panel.taskKind + ' fields'
-            panelContent = <><CustomTaskEditor key={key} kind={panel.taskKind} row={selected} catalog={catalog}
-                                               onChange={(rowKey, changed) => updateTask(panel.taskKind, rowKey, changed)}/>
-                <div className="wizard-panel-actions">
-                    <button type="button" className="mc-button" onClick={close}>Done</button>
-                </div>
-            </>
+            panelContent = <CustomTaskEditor key={key} kind={panel.taskKind} row={selected} catalog={catalog}
+                                             onChange={(rowKey, changed) => updateTask(panel.taskKind, rowKey, changed)}/>
         }
     } else if (panel?.kind === 'prerequisites') {
         directPicker = true
@@ -375,8 +360,6 @@ export function QuestEditorDialog({
                                            blocked={blocked}
                                            onToggle={selectPrerequisite} onGoToQuest={goToPrerequisite}/>
     }
-    const textPanel = panel?.kind === 'detail' && textFields.some(({field}) => field === panel.field)
-
     const pickerPane = picker ? {
         title: picker.title,
         content: <ValuePicker key={picker.trigger} request={picker} catalog={catalog} epoch={epoch} onChoose={value => {
@@ -418,10 +401,10 @@ export function QuestEditorDialog({
                                                                                      }))}
                                                                                      textContext={textContext}
                                                                                      catalog={catalog} epoch={epoch}/>)}
-                             {textPanel && <div className="wizard-panel-actions">
+                             {!directPicker && panelContent}
+                             {!directPicker && panelTitle && <div className="wizard-panel-actions">
                                  <button type="button" className="mc-button" onClick={close}>Done</button>
                              </div>}
-                             {!directPicker && panelContent}
                          </>}
                          onClosePanel={close} onClose={onClose} onDelete={onDelete}
                          submitLabel={quest ? 'Apply changes' : 'Create quest'}

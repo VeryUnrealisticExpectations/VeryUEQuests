@@ -1,3 +1,4 @@
+import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { ComponentEditingScope } from './ComponentEditingScope.tsx'
@@ -32,7 +33,7 @@ export function Dialog({ title, titleAside, children, onClose, onEscape, size = 
       }
     }}
     onCancel={event => { event.preventDefault(); (onEscape ?? onClose)() }}>
-    <header className="dialog-header"><h2>{title}</h2>{titleAside}<button type="button" className="mc-button mc-button--icon" aria-label="Close dialog" onClick={onClose}>×</button></header>
+    <header className="dialog-header"><h2>{title}</h2>{titleAside}<button type="button" className="mc-button mc-button--icon" aria-label="Close dialog" onClick={onClose}><ButtonSymbol symbol="close" /></button></header>
     <ComponentEditingScope>{children}</ComponentEditingScope>
   </dialog>
 }

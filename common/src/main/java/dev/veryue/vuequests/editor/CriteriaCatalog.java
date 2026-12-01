@@ -7,6 +7,8 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import dev.veryue.vuequests.models.criteria.ComponentFieldSpec;
+import dev.veryue.vuequests.registry.ComponentFields;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
@@ -23,12 +25,14 @@ import java.util.Map;
 import java.util.Optional;
 
 public record CriteriaCatalog(Map<String, Boolean> components, Map<String, List<String>> tags,
-                              Map<String, JsonElement> componentExamples, List<String> numericComponents) {
+                              Map<String, JsonElement> componentExamples, List<String> numericComponents,
+                              Map<String, List<ComponentFieldSpec>> componentFields) {
     public static CriteriaCatalog create(RegistryAccess access) {
         DynamicOps<JsonElement> ops = access.createSerializationContext(JsonOps.INSTANCE);
         Map<String, Boolean> components = new LinkedHashMap<>();
         Map<String, JsonElement> examples = defaultExamples(ops);
         List<String> numeric = new ArrayList<>();
+        Map<String, List<ComponentFieldSpec>> fields = new LinkedHashMap<>();
         for (Identifier id : BuiltInRegistries.DATA_COMPONENT_TYPE.keySet().stream().sorted().toList()) {
             DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(id);
             components.put(id.toString(), !type.isTransient());
@@ -39,13 +43,18 @@ public record CriteriaCatalog(Map<String, Boolean> components, Map<String, List<
             if (example != null && numericValue(type.codec(), ops, example)) {
                 numeric.add(id.toString());
             }
+            List<ComponentFieldSpec> supported = ComponentFields.get(type, access).stream()
+                    .flatMap(field -> ComponentFieldSpec.describe(field, ops).stream()).toList();
+            if (!supported.isEmpty()) {
+                fields.put(id.toString(), supported);
+            }
         }
         return new CriteriaCatalog(components, Map.of(
                 "item", tags(BuiltInRegistries.ITEM),
                 "entity", tags(BuiltInRegistries.ENTITY_TYPE),
                 "biome", tags(access.lookupOrThrow(Registries.BIOME)),
                 "structure", tags(access.lookupOrThrow(Registries.STRUCTURE)),
-                "enchantment", tags(access.lookupOrThrow(Registries.ENCHANTMENT))), examples, numeric);
+                "enchantment", tags(access.lookupOrThrow(Registries.ENCHANTMENT))), examples, numeric, fields);
     }
 
     private static Map<String, JsonElement> defaultExamples(DynamicOps<JsonElement> ops) {

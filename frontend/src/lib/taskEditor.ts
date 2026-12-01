@@ -1,6 +1,6 @@
-import type { Task, TypeEntry } from '../types.ts'
+import type { ComponentFieldCatalog, Task, TypeEntry } from '../types.ts'
 import { newTask } from './quests.ts'
-import { isRegistryId } from './registryPicker.ts'
+import { isRegistryId, isResourceId } from './registryPicker.ts'
 import { criteriaTarget, criterionProblem, exactId } from './criteria.ts'
 
 export type TaskKind = 'objective' | 'reward'
@@ -64,18 +64,15 @@ export function objectiveCount(task: Task): number | undefined {
   }
 }
 
-export function isAdvancementId(id: string): boolean {
-  return isRegistryId(id) || isRegistryId(`minecraft:${id.replace(/^:/, '')}`)
-}
-
 export function isAttributeAmount(amount: unknown): amount is number {
   return typeof amount === 'number' && Number.isFinite(amount) && amount > 0
 }
 
-export function taskProblem(task: Task, kind: TaskKind = task.reward_id ? 'reward' : 'objective'): string | undefined {
+export function taskProblem(task: Task, kind: TaskKind = task.reward_id ? 'reward' : 'objective',
+  componentFields?: ComponentFieldCatalog): string | undefined {
   const criteriaDomain = kind === 'objective' ? criteriaTarget(task.type) : undefined
   if (criteriaDomain) {
-    const problem = criterionProblem(task.criteria, criteriaDomain)
+    const problem = criterionProblem(task.criteria, criteriaDomain, 1, componentFields)
     if (problem) {
       return problem
     }
@@ -92,7 +89,7 @@ export function taskProblem(task: Task, kind: TaskKind = task.reward_id ? 'rewar
     return 'Experience must be a nonnegative integer.'
   } else if (task.type === 'vuequests:advancement' && kind === 'reward') {
     const id = task.advancement
-    if (typeof id !== 'string' || !isAdvancementId(id)) {
+    if (!isResourceId(id)) {
       return 'Enter a valid advancement ID, such as minecraft:story/mine_stone.'
     }
   } else if (task.type === 'vuequests:experience_levels') {

@@ -1,3 +1,4 @@
+import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -73,7 +74,7 @@ export function DraggablePopup({ title, anchor, children, onClose, className = '
           setPosition(current => clamp({ x: (current?.x ?? 24) + direction[0] * (event.shiftKey ? 1 : 10),
             y: (current?.y ?? 24) + direction[1] * (event.shiftKey ? 1 : 10) }))
         }}><span aria-hidden="true">⠿</span><strong>{title}</strong></button>
-      <button type="button" className="mc-button mc-button--small mc-button--icon" aria-label={`Close ${title}`} onClick={onClose}>×</button>
+      <button type="button" className="mc-button mc-button--small mc-button--icon" aria-label={`Close ${title}`} onClick={onClose}><ButtonSymbol symbol="close" /></button>
     </header>
     <div className="draggable-popup-body">{children}</div>
   </div>, host)

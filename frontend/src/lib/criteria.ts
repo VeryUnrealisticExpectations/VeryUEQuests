@@ -1,5 +1,6 @@
-import type { Catalog, CriteriaTarget, Criterion } from '../types.ts'
-import { isRegistryId } from './registryPicker.ts'
+import type { Catalog, ComponentFieldCatalog, ComponentFieldSpec, CriteriaTarget, Criterion, NumericBounds } from '../types.ts'
+import { isResourceId } from './registryPicker.ts'
+import { isValueRecord } from './value.ts'
 
 export const MAX_CRITERIA_DEPTH = 16
 
@@ -18,7 +19,7 @@ const targetByObjective: Readonly<Partial<Record<string, CriteriaTarget>>> = {
 export const criterionLabels: Readonly<Record<string, string>> = {
   exact: 'Exact ID',
   namespace: 'Namespace',
-  tag: 'Registry tag',
+  tag: 'Tags',
   durability: 'Durability remaining',
   data_component: 'Data component',
   enchantment_tag: 'Enchantment tag',
@@ -27,8 +28,19 @@ export const criterionLabels: Readonly<Record<string, string>> = {
   not: 'None of',
 }
 
-export interface ComponentCondition { component: string; equals?: unknown; range?: DoubleRange; remaining_percent?: DoubleRange }
-export interface DoubleRange { min?: number; max?: number; min_inclusive?: boolean; max_inclusive?: boolean }
+export type ComponentFieldCheck = { path: string[] } & ({ equals: unknown; range?: never } | { range: DoubleRange; equals?: never })
+export interface ComponentCondition {
+  component: string
+  fields?: ComponentFieldCheck[]
+  equals?: unknown
+  range?: DoubleRange
+  remaining_percent?: DoubleRange
+}
+export interface DoubleRange extends NumericBounds { min_inclusive?: boolean; max_inclusive?: boolean }
+
+export function componentFieldPathKey(path: string[]): string {
+  return JSON.stringify(path)
+}
 
 export function criteriaTarget(type: string): CriteriaTarget | undefined {
   return targetByObjective[type]
@@ -76,12 +88,23 @@ export function describeCriterion(criterion?: Criterion): string {
   if (isGroup(type) && Array.isArray(value)) {
     return `${criterionLabels[type]} (${value.length})`
   }
-  if (type === 'data_component' && isObject(value)) {
+  if (type === 'data_component' && isValueRecord(value)) {
     const name = typeof value.component === 'string' && value.component ? value.component : 'Data component'
-    if (isObject(value.remaining_percent)) {
+    if (Array.isArray(value.fields)) {
+      const [check] = value.fields
+      if (value.fields.length === 1 && Array.isArray(check?.path)) {
+        const field = check.path[0] === 'levels' && check.path.length === 2
+          ? check.path[1] : check.path.join('.').replaceAll('_', ' ') || 'value'
+        const comparison = isValueRecord(check.range) ? rangeText(check.range, '')
+          : typeof check.equals === 'object' ? 'equals value' : '= ' + String(check.equals)
+        return name + ' · ' + field + ' ' + comparison
+      }
+      return name + ' · ' + value.fields.length + ' field checks'
+    }
+    if (isValueRecord(value.remaining_percent)) {
       return name + ' · ' + rangeText(value.remaining_percent, '% remaining')
     }
-    if (isObject(value.range)) {
+    if (isValueRecord(value.range)) {
       return name + ' · ' + rangeText(value.range, '')
     }
     if (Object.hasOwn(value, 'equals')) {
@@ -89,13 +112,13 @@ export function describeCriterion(criterion?: Criterion): string {
     }
     return name
   }
-  if (type === 'durability' && isObject(value)) {
+  if (type === 'durability' && isValueRecord(value)) {
     return 'Durability · ' + rangeText(value, '% remaining')
   }
   return typeof value === 'string' && value ? value : criterionLabels[type] ?? type
 }
 
-function rangeText(range: Record<string, unknown>, unit: string) {
+export function rangeText(range: { min?: unknown; max?: unknown; min_inclusive?: unknown; max_inclusive?: unknown }, unit = '') {
   const bounds = []
   if (range.min !== undefined) {
     bounds.push(`${range.min_inclusive === false ? '>' : '≥'} ${range.min}`)
@@ -106,16 +129,8 @@ function rangeText(range: Record<string, unknown>, unit: string) {
   return bounds.length ? bounds.join(' ') + unit : 'Choose bounds'
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function isResourceId(value: unknown): value is string {
-  return typeof value === 'string' && (isRegistryId(value) || isRegistryId('minecraft:' + value.replace(/^:/, '')))
-}
-
-export function criterionProblem(criterion: unknown, target: CriteriaTarget, depth = 1): string | undefined {
-  if (!isObject(criterion) || typeof criterion.type !== 'string' || !('value' in criterion)) {
+export function criterionProblem(criterion: unknown, target: CriteriaTarget, depth = 1, profiles?: ComponentFieldCatalog): string | undefined {
+  if (!isValueRecord(criterion) || typeof criterion.type !== 'string' || !('value' in criterion)) {
     return 'Choose a criterion.'
   }
   const type = criterionName(criterion.type)
@@ -132,7 +147,7 @@ export function criterionProblem(criterion: unknown, target: CriteriaTarget, dep
       return 'A group needs at least one criterion.'
     }
     for (const child of value) {
-      const problem = criterionProblem(child, target, depth + 1)
+      const problem = criterionProblem(child, target, depth + 1, profiles)
       if (problem) {
         return problem
       }
@@ -143,10 +158,10 @@ export function criterionProblem(criterion: unknown, target: CriteriaTarget, dep
     return 'Enter a valid namespace.'
   } else if ((type === 'tag' || type === 'enchantment_tag') && !isResourceId(typeof value === 'string' ? value.replace(/^#/, '') : value)) {
     return 'Choose a valid tag ID.'
-  } else if (type === 'data_component' && (!isObject(value) || !isResourceId(value.component))) {
+  } else if (type === 'data_component' && (!isValueRecord(value) || !isResourceId(value.component))) {
     return 'Choose a data component.'
-  } else if (type === 'data_component' && isObject(value)) {
-    const operators = ['equals', 'range', 'remaining_percent'].filter(operator => Object.hasOwn(value, operator))
+  } else if (type === 'data_component' && isValueRecord(value)) {
+    const operators = ['fields', 'equals', 'range', 'remaining_percent'].filter(operator => Object.hasOwn(value, operator))
     if (operators.length > 1) {
       return 'Choose one component comparison.'
     }
@@ -155,23 +170,93 @@ export function criterionProblem(criterion: unknown, target: CriteriaTarget, dep
     }
     if (value.range !== undefined || value.remaining_percent !== undefined) {
       const percent = value.remaining_percent !== undefined
-      return rangeProblem(percent ? value.remaining_percent : value.range, percent)
+      return rangeProblem(percent ? value.remaining_percent : value.range, percent ? { min: 0, max: 100 } : undefined)
+    }
+    if (Object.hasOwn(value, 'fields')) {
+      const component = String(value.component).replace(/^:?([^:]+)$/, 'minecraft:$1')
+      return componentFieldsProblem(value.fields, profiles ? profiles[component] ?? [] : undefined)
     }
   } else if (type === 'durability') {
-    return rangeProblem(value, true)
+    return rangeProblem(value, { min: 0, max: 100 })
   }
 }
 
-function rangeProblem(value: unknown, percent: boolean): string | undefined {
-  if (!isObject(value) || (value.min === undefined && value.max === undefined)) {
+function componentFieldsProblem(fields: unknown, specs?: ComponentFieldSpec[]): string | undefined {
+  if (!Array.isArray(fields) || fields.length === 0) {
+    return 'Choose at least one component field.'
+  }
+  const paths = new Set<string>()
+  for (const check of fields) {
+    if (!isValueRecord(check) || !Array.isArray(check.path) || check.path.length > 16
+        || check.path.some(part => typeof part !== 'string' || !part.trim())) {
+      return 'Choose a valid component field.'
+    }
+    const path = componentFieldPathKey(check.path)
+    if (paths.has(path)) {
+      return 'Check each component field once.'
+    }
+    paths.add(path)
+    const equals = Object.hasOwn(check, 'equals')
+    if (equals === Object.hasOwn(check, 'range')) {
+      return 'Choose one comparison per component field.'
+    }
+    const spec = specs?.find(field => componentFieldPathKey(field.path) === path)
+    if (specs && !spec) {
+      return 'Choose a registered component field.'
+    }
+    if (!equals) {
+      if (spec && !spec.supportsRange) {
+        return spec.label + ' does not support numeric ranges.'
+      }
+      const problem = rangeProblem(check.range, spec)
+      if (problem) {
+        return problem
+      }
+    } else if (!isPlainValue(check.equals)) {
+      return 'Enter a plain value for the component field.'
+    } else if (spec?.wholeNumbers && !Number.isInteger(check.equals)) {
+      return 'Enter a whole number for ' + spec.label + '.'
+    } else if (spec?.supportsRange && typeof check.equals === 'number' && !numberInBounds(check.equals, spec)) {
+      return 'Enter a value within the bounds for ' + spec.label + '.'
+    }
+  }
+}
+
+function isPlainValue(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.every(isPlainValue)
+  }
+  if (isValueRecord(value)) {
+    return Object.values(value).every(isPlainValue)
+  }
+  return typeof value === 'boolean' || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function numberInBounds(value: unknown, bounds: NumericBounds): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+    && value >= (bounds.min ?? -Number.MAX_VALUE) && value <= (bounds.max ?? Number.MAX_VALUE)
+}
+
+function rangeProblem(value: unknown, bounds: NumericBounds & { wholeNumbers?: boolean } = {}): string | undefined {
+  if (!isValueRecord(value) || (value.min === undefined && value.max === undefined)) {
     return 'Enter a minimum or maximum.'
   }
-  const min = value.min ?? (percent ? 0 : -Number.MAX_VALUE)
-  const max = value.max ?? (percent ? 100 : Number.MAX_VALUE)
-  if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)
-      || (percent && (min < 0 || max > 100)) || min > max
+  const min = value.min ?? bounds.min ?? -Number.MAX_VALUE
+  const max = value.max ?? bounds.max ?? Number.MAX_VALUE
+  if (bounds.wholeNumbers && ((value.min !== undefined && !Number.isInteger(value.min))
+      || (value.max !== undefined && !Number.isInteger(value.max)))) {
+    return 'Enter whole numbers for the range bounds.'
+  }
+  if (!numberInBounds(min, bounds) || !numberInBounds(max, bounds) || min > max
       || (min === max && ((value.min !== undefined && value.min_inclusive === false) || (value.max !== undefined && value.max_inclusive === false)))) {
-    return percent ? 'Enter a non-empty range between 0 and 100 percent.' : 'Enter a non-empty numeric range.'
+    return 'Enter a non-empty numeric range within the allowed bounds.'
+  }
+  if (bounds.wholeNumbers) {
+    const first = value.min !== undefined && value.min_inclusive === false ? min + 1 : min
+    const last = value.max !== undefined && value.max_inclusive === false ? max - 1 : max
+    if (first > last) {
+      return 'The range must contain a whole number.'
+    }
   }
 }
 

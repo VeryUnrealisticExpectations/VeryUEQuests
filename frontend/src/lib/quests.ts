@@ -127,45 +127,37 @@ export function updateQuest(sections: Section[], id: string, update: (quest: Que
 }
 
 export function connectQuests(sections: Section[], prerequisite: string, dependent: string): Section[] {
-  if (prerequisite === dependent) {
-    throw new Error('A quest cannot depend on itself.')
-  }
-  if (!allQuests(sections).some(quest => quest.quest_id === prerequisite)) {
-    throw new Error('The prerequisite quest is missing.')
-  }
-  if (!allQuests(sections).some(quest => quest.quest_id === dependent)) {
-    throw new Error('The dependent quest is missing.')
-  }
-  const updated = updateQuest(sections, dependent, quest => ({ ...quest, dependencies: [...new Set([...quest.dependencies, prerequisite])] }))
-  const problem = dependencyProblem(updated)
-  if (problem) {
-    throw new Error(problem)
-  }
-  return updated
+  return changeQuestDependency(sections, prerequisite, dependent, 'connect')
 }
 
 export function toggleQuestDependency(sections: Section[], prerequisite: string, dependent: string): Section[] {
+  return changeQuestDependency(sections, prerequisite, dependent, 'toggle')
+}
+
+export function setPrerequisite(dependencies: string[], id: string, included: boolean): string[] {
+  return included ? [...new Set([...dependencies, id])] : dependencies.filter(entry => entry !== id)
+}
+
+function changeQuestDependency(sections: Section[], prerequisite: string, dependent: string, action: 'connect' | 'toggle'): Section[] {
   if (prerequisite === dependent) {
     throw new Error('A quest cannot depend on itself.')
   }
   const quests = allQuests(sections)
-  const from = quests.find(quest => quest.quest_id === prerequisite)
-  const to = quests.find(quest => quest.quest_id === dependent)
-  if (!from) {
+  if (!quests.some(quest => quest.quest_id === prerequisite)) {
     throw new Error('The prerequisite quest is missing.')
   }
+  const to = quests.find(quest => quest.quest_id === dependent)
   if (!to) {
     throw new Error('The dependent quest is missing.')
   }
-  const remove = to.dependencies.includes(prerequisite)
+  const remove = action === 'toggle' && to.dependencies.includes(prerequisite)
+  const clearReverse = action === 'toggle' && !remove
   const updated = sections.map(section => ({ ...section, quests: section.quests.map(quest => {
     if (quest.quest_id === dependent) {
-      return { ...quest, dependencies: remove
-        ? quest.dependencies.filter(id => id !== prerequisite)
-        : [...new Set([...quest.dependencies, prerequisite])] }
+      return { ...quest, dependencies: setPrerequisite(quest.dependencies, prerequisite, !remove) }
     }
-    if (!remove && quest.quest_id === prerequisite) {
-      return { ...quest, dependencies: quest.dependencies.filter(id => id !== dependent) }
+    if (clearReverse && quest.quest_id === prerequisite) {
+      return { ...quest, dependencies: setPrerequisite(quest.dependencies, dependent, false) }
     }
     return quest
   }) }))
