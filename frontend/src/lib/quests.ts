@@ -168,8 +168,10 @@ function changeQuestDependency(sections: Section[], prerequisite: string, depend
   return updated
 }
 
-export function snapQuestPosition(position: Position, modifiers: { ctrlKey?: boolean; shiftKey?: boolean } = {}): Position {
-  const step = modifiers.ctrlKey ? 5 : 1
+export const GRID_SNAP_STEPS = [0, 1, 2, 5, 10, 12, 16, 20, 25, 32] as const
+
+export function snapQuestPosition(position: Position, modifiers: { ctrlKey?: boolean; shiftKey?: boolean } = {}, increment?: number): Position {
+  const step = increment === undefined ? (modifiers.ctrlKey ? 5 : 1) : Math.max(1, increment)
   return { x: Math.round(position.x / step) * step || 0, y: Math.round(position.y / step) * step || 0 }
 }
 

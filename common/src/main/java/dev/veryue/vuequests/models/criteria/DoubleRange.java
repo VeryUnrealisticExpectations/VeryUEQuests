@@ -3,7 +3,9 @@ package dev.veryue.vuequests.models.criteria;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.network.chat.Component;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 public record DoubleRange(Optional<Double> min, Optional<Double> max, boolean minInclusive, boolean maxInclusive) {
@@ -34,8 +36,21 @@ public record DoubleRange(Optional<Double> min, Optional<Double> max, boolean mi
     }
 
     public String format(String unit) {
-        String low = min.map(value -> (minInclusive ? "≥ " : "> ") + value + unit).orElse("");
-        String high = max.map(value -> (maxInclusive ? "≤ " : "< ") + value + unit).orElse("");
-        return (low + " " + high).trim();
+        return describe(Component.literal("value"), unit).getString();
+    }
+
+    public Component describe(Component subject, String unit) {
+        if (min.isPresent() && max.isPresent()) {
+            return Component.literal(number(min.get()) + unit + (minInclusive ? " ≤ " : " < "))
+                    .append(subject).append((maxInclusive ? " ≤ " : " < ") + number(max.get()) + unit);
+        }
+        if (min.isPresent()) {
+            return subject.copy().append((minInclusive ? " ≥ " : " > ") + number(min.get()) + unit);
+        }
+        return subject.copy().append((maxInclusive ? " ≤ " : " < ") + number(max.orElseThrow()) + unit);
+    }
+
+    private static String number(double value) {
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 }

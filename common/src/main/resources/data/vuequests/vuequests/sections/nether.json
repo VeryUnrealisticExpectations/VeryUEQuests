@@ -602,6 +602,193 @@
       "dependencies": [
         "ebd9e6ae-f783-5893-9c95-253b629c76e5"
       ]
+    },
+    {
+      "section_id": "2050e2df-3fca-59c4-807f-9e98b461110c",
+      "quest_id": "ddbb3848-a2ba-4df3-9e0d-d0ad6872d105",
+      "position": {
+        "x": 200,
+        "y": -150
+      },
+      "display": {
+        "title": "A Bone to Pick",
+        "subtitle": "",
+        "description": "Defeat six skeletons or their variants, including strays, wither skeletons, and bogged. Different variants can be combined. Each kill must be credited to you after this quest unlocks.",
+        "icon": "minecraft:bone",
+        "tooltip": "Defeat six skeletons or their variants.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:entity",
+          "objective_id": "0d13c58b-5dc0-4155-a2d6-101d69346325",
+          "criteria": {
+            "type": "tag",
+            "value": "#minecraft:skeletons"
+          },
+          "count": 6
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "db6141b6-05ae-4c29-a433-aeb37d12204f",
+          "item": {
+            "id": "minecraft:arrow",
+            "count": 24
+          }
+        }
+      ],
+      "dependencies": [
+        "99cd99b8-101f-5176-865f-d6720d176497"
+      ]
+    },
+    {
+      "section_id": "2050e2df-3fca-59c4-807f-9e98b461110c",
+      "quest_id": "64d7b702-1ffe-4068-8c62-d8c3aa5d94f9",
+      "position": {
+        "x": 200,
+        "y": -90
+      },
+      "display": {
+        "title": "Fungal Passage",
+        "subtitle": "",
+        "description": "Visit a crimson forest or a warped forest after this quest unlocks. Either forest is enough to complete the journey.",
+        "icon": "minecraft:crimson_fungus",
+        "tooltip": "Visit a crimson forest or warped forest.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:travel_biome",
+          "objective_id": "baf3b9f6-3463-400b-b10a-4e6a16207ba8",
+          "criteria": {
+            "type": "or",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:crimson_forest"
+              },
+              {
+                "type": "exact",
+                "value": "minecraft:warped_forest"
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "9c5b68e5-125c-4d09-897e-9cf17ffb9cac",
+          "item": {
+            "id": "minecraft:golden_carrot",
+            "count": 4
+          }
+        }
+      ],
+      "dependencies": [
+        "99cd99b8-101f-5176-865f-d6720d176497"
+      ]
+    },
+    {
+      "section_id": "2050e2df-3fca-59c4-807f-9e98b461110c",
+      "quest_id": "de99ad97-48d5-4f92-96c7-8cca70e53062",
+      "position": {
+        "x": 200,
+        "y": -30
+      },
+      "display": {
+        "title": "Choose your battles",
+        "subtitle": "",
+        "description": "Defeat twelve creatures, such as blazes, hoglins, or ghasts. Leave the zombified piglins to wander; they do not count toward this total. Kills must be credited to you after this quest unlocks and can take place in any dimension.",
+        "icon": "minecraft:iron_sword",
+        "tooltip": "Defeat twelve creatures other than zombified piglins.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:entity",
+          "objective_id": "399116ac-4aa8-4eae-abc7-829c5bf60fcb",
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "namespace",
+                "value": "minecraft"
+              },
+              {
+                "type": "not",
+                "value": [
+                  {
+                    "type": "exact",
+                    "value": "minecraft:zombified_piglin"
+                  }
+                ]
+              }
+            ]
+          },
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:experience",
+          "reward_id": "399303ff-06e9-4d37-94c3-6ad6d98e847c",
+          "experience": 100
+        }
+      ],
+      "dependencies": [
+        "99cd99b8-101f-5176-865f-d6720d176497"
+      ]
+    },
+    {
+      "section_id": "2050e2df-3fca-59c4-807f-9e98b461110c",
+      "quest_id": "f8494b63-de7d-436c-92b2-029cec18c516",
+      "position": {
+        "x": 200,
+        "y": 30
+      },
+      "display": {
+        "title": "Fortress or Bastion",
+        "subtitle": "",
+        "description": "Enter a Nether fortress or a bastion remnant and move through its corridors or platforms. Either destination completes the journey; opening chests is not required.",
+        "icon": "minecraft:polished_blackstone_bricks",
+        "tooltip": "Visit a fortress or bastion remnant.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:travel_structure",
+          "objective_id": "f90f44c6-4fa3-4d5c-9738-f806539ced06",
+          "criteria": {
+            "type": "or",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:fortress"
+              },
+              {
+                "type": "exact",
+                "value": "minecraft:bastion_remnant"
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "8fc21a14-e624-44ca-be9f-7478fa891ee9",
+          "item": {
+            "id": "minecraft:gold_ingot",
+            "count": 8
+          }
+        }
+      ],
+      "dependencies": [
+        "99cd99b8-101f-5176-865f-d6720d176497"
+      ]
     }
   ],
   "priority": 1

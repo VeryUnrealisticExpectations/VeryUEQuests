@@ -1,17 +1,18 @@
-import type { ComponentFieldCatalog, Criterion } from '../types.ts'
+import type { Catalog, ComponentFieldCatalog, Criterion } from '../types.ts'
 import { componentFieldPathKey, criterionLabels, criterionName, describeCriterion, isGroup, rangeText } from '../lib/criteria.ts'
 import type { ComponentCondition } from '../lib/criteria.ts'
 import { ValueSummary } from './ValueEditor.tsx'
 import { isStructuredValue, valueFields } from '../lib/value.ts'
+import { CriterionPreview } from './CriterionPreview.tsx'
 
-export function CriteriaSummary({ criterion, profiles }: { criterion: Criterion; profiles?: ComponentFieldCatalog }) {
+export function CriteriaSummary({ criterion, profiles, catalog }: { criterion: Criterion; profiles?: ComponentFieldCatalog; catalog?: Catalog }) {
   return <div className="criteria-list criteria-summary">
-    <CriterionSummary criterion={criterion} profiles={profiles} root />
+    <CriterionSummary criterion={criterion} profiles={profiles} catalog={catalog} root />
   </div>
 }
 
-function CriterionSummary({ criterion, profiles, root = false }:
-  { criterion: Criterion; profiles?: ComponentFieldCatalog; root?: boolean }) {
+function CriterionSummary({ criterion, profiles, catalog, root = false }:
+  { criterion: Criterion; profiles?: ComponentFieldCatalog; catalog?: Catalog; root?: boolean }) {
   const type = criterionName(criterion.type)
   const title = describeCriterion(criterion)
   if (isGroup(type) && Array.isArray(criterion.value)) {
@@ -19,10 +20,10 @@ function CriterionSummary({ criterion, profiles, root = false }:
     return <details open={root}>
       <summary className="criteria-row criteria-row-header criteria-summary-line" data-group={type}>
         <span className="criteria-arrow" aria-hidden="true" />
-        <span>{title}</span>
+        <CriterionPreview criterion={criterion} catalog={catalog}/>
       </summary>
       {children.length > 0 && <div className="criteria-children" data-group={type}>
-        {children.map((child, index) => <CriterionSummary key={index} criterion={child} profiles={profiles} />)}
+        {children.map((child, index) => <CriterionSummary key={index} criterion={child} profiles={profiles} catalog={catalog} />)}
       </div>}
     </details>
   }
@@ -53,7 +54,10 @@ function componentDetails(value: Partial<ComponentCondition>, profiles?: Compone
         const label = spec?.label ?? (check.path.join('.').replaceAll('_', ' ') || 'Value')
         return <div key={key}>
           <dt>{label}</dt>
-          <dd>{check.range ? rangeText(check.range) : <>= <ValueSummary value={check.equals} /></>}</dd>
+          <dd>{check.range ? rangeText(check.range,
+            value.component === 'minecraft:damage' && check.path[0] === 'remaining_percent' ? '%' : '',
+            value.component === 'minecraft:damage' && check.path[0] === 'remaining_percent' ? 'durability remaining' : label)
+            : <>= <ValueSummary value={check.equals} /></>}</dd>
         </div>
       })}
     </dl>

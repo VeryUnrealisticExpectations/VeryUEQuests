@@ -45,7 +45,7 @@ public class CriteriaTypes {
             children -> ComponentCondition.CODEC, CriteriaTypes::component, (domain, value) -> value.describe()));
     public static final CriteriaType<DoubleRange> DURABILITY = register("durability", new CriteriaType<>(CriteriaTypes::hasItemStack, false,
             children -> DURABILITY_RANGE, CriteriaTypes::durability,
-            (target, value) -> Component.translatable("screen.vuequests.criteria.durability", value.format("%"))));
+            (target, value) -> value.describe(Component.translatable("screen.vuequests.criteria.durability_label"), "%")));
     public static final CriteriaType<ResourceLocation> ENCHANTMENT_TAG = register("enchantment_tag", new CriteriaType<>(CriteriaTypes::hasItemStack, false,
             children -> TAG, CriteriaTypes::enchantmentTag,
             (domain, value) -> Component.translatable("screen.vuequests.criteria.enchantment_tag", "#" + value)));

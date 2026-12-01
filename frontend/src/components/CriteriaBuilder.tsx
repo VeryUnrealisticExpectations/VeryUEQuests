@@ -9,6 +9,7 @@ import { valueFields } from '../lib/value.ts'
 import { registryEntries } from '../lib/registryPicker.ts'
 import { PickerField } from './ValuePicker.tsx'
 import type { OpenPicker } from './ValuePicker.tsx'
+import { CriterionPreview } from './CriterionPreview.tsx'
 
 interface CriteriaBuilderProps {
   task: Task
@@ -82,7 +83,7 @@ function CriterionRow(props: CriterionRowProps) {
         <button type="button" className="criteria-toggle" aria-controls={id} aria-expanded={expanded}
           data-panel-focus={depth === 1 || undefined} onClick={() => setExpanded(value => !value)}>
           <span className="criteria-arrow" aria-hidden="true" />
-          <span>{describeCriterion(node)}</span>
+          <CriterionPreview criterion={node} catalog={catalog}/>
         </button>
         {(choices.length > 1 || !known) && <select className="criteria-type" aria-label="Criterion type"
           value={type} onChange={event => changeType(event.target.value)}>

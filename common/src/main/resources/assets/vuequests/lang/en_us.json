@@ -138,6 +138,7 @@
     "screen.vuequests.criteria.component_equal": "component %s equals %s",
     "screen.vuequests.criteria.component_range": "component %s %s",
     "screen.vuequests.criteria.durability": "durability remaining %s",
+    "screen.vuequests.criteria.durability_label": "durability remaining",
     "screen.vuequests.criteria.enchantment_tag": "enchantment in %s",
     "screen.vuequests.criteria.and": "all of (%s)",
     "screen.vuequests.criteria.or": "any of (%s)",
