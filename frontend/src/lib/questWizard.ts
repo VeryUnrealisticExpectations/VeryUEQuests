@@ -1,9 +1,10 @@
-import type { Quest, Section, Task } from '../types.ts'
+import type { ComponentFieldCatalog, Quest, Section, Task } from '../types.ts'
 import { componentLiteralLength, hasComponentContent } from './components.ts'
 import { dependencyProblem } from './quests.ts'
 import { isAttributeAmount, MAX_OBJECTIVE_COUNT, objectiveCount, taskEditorId, taskProblem } from './taskEditor.ts'
 import type { TaskKind } from './taskEditor.ts'
 import { isRegistryId } from './registryPicker.ts'
+import { isValueRecord } from './value.ts'
 
 export const questStages = [
   { id: 'details', label: 'Details' },
@@ -37,7 +38,7 @@ export function integerInput(text: string, min: number, max = Number.MAX_SAFE_IN
 function isObjectDraft(text: string): boolean {
   try {
     const value: unknown = JSON.parse(text)
-    return !!value && typeof value === 'object' && !Array.isArray(value)
+    return isValueRecord(value)
   } catch {
     return false
   }
@@ -109,7 +110,8 @@ export function blockedPrerequisites(sections: Section[], questId: string): Set<
   return blocked
 }
 
-export function questIssues(draft: Quest, rows: TaskRows, inputs: InputDrafts, sections: Section[]): QuestIssue[] {
+export function questIssues(draft: Quest, rows: TaskRows, inputs: InputDrafts, sections: Section[],
+  componentFields?: ComponentFieldCatalog): QuestIssue[] {
   const issues: QuestIssue[] = []
   if (!hasComponentContent(draft.display.title)) {
     issues.push({ stage: 'details', target: 'quest-title', message: 'Quest title is required.' })
@@ -162,7 +164,7 @@ export function questIssues(draft: Quest, rows: TaskRows, inputs: InputDrafts, s
           issues.push({ stage, target, taskKey: key, message: label + 'Review the unfinished component fields.' })
         }
       }
-      const problem = taskProblem(task, kind)
+      const problem = taskProblem(task, kind, componentFields)
       if (problem && !invalidQuantity) {
         issues.push({ stage, target: taskInputId(key, 'target'), taskKey: key, message: label + problem })
       }

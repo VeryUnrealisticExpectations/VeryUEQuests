@@ -224,7 +224,7 @@ export function QuestCanvas({
             <ComponentText value={section.name} textContext={textContext} useInterfaceFont/> : 'Quest canvas'}</h2><span
             className="spacer"/>
             <button type="button" className="mc-button mc-button--green mc-button--small"
-                    disabled={!section || disabled} onClick={addAtCenter}>+ Add quest
+                    disabled={!section || disabled} onClick={addAtCenter}><ButtonSymbol symbol="plus" /> Add quest
             </button>
             <button type="button" className="mc-button mc-button--gray mc-button--small"
                     disabled={!section || disabled || section.quests.length < 2} aria-pressed={connecting}

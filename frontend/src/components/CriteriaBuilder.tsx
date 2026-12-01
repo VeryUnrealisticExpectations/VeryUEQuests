@@ -1,10 +1,13 @@
+import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { useId, useMemo, useRef, useState } from 'react'
-import type { Catalog, CriteriaTarget, Criterion, Task } from '../types.ts'
-import { allowedCriteria, criterionLabels, criterionName, describeCriterion, exactCriterion, exactIds, isGroup } from '../lib/criteria.ts'
-import type { ComponentCondition, DoubleRange } from '../lib/criteria.ts'
-import { componentDefault, ItemComponentValue, numericComponent } from './ItemComponentFields.tsx'
-import { ValueEditor, valueFields } from './ValueEditor.tsx'
-import { idEntries, PickerField } from './ValuePicker.tsx'
+import type { Catalog, ComponentFieldSpec, CriteriaTarget, Criterion, NumericBounds, Task } from '../types.ts'
+import { allowedCriteria, componentFieldPathKey, criterionLabels, criterionName, describeCriterion, exactCriterion, exactIds, isGroup } from '../lib/criteria.ts'
+import type { ComponentCondition, ComponentFieldCheck, DoubleRange } from '../lib/criteria.ts'
+import { ItemComponentValue } from './ItemComponentFields.tsx'
+import { ValueEditor, ValueSummary } from './ValueEditor.tsx'
+import { valueFields } from '../lib/value.ts'
+import { registryEntries } from '../lib/registryPicker.ts'
+import { PickerField } from './ValuePicker.tsx'
 import type { OpenPicker } from './ValuePicker.tsx'
 
 interface CriteriaBuilderProps {
@@ -57,6 +60,7 @@ function CriterionRow(props: CriterionRowProps) {
     if (next === type) {
       return
     }
+    setExpanded(true)
     if (isGroup(next)) {
       if (!grouped) {
         setChildKeys([nextChild.current++])
@@ -70,55 +74,62 @@ function CriterionRow(props: CriterionRowProps) {
   const exactKind = { item: 'items', entity: 'entities', biome: 'biomes', structure: 'structures',
     advancement: 'advancements', dimension: 'dimensions', statistic: 'statistics' }[target]
   const tags = type === 'enchantment_tag' ? catalog.criteria?.tags.enchantment : catalog.criteria?.tags[target]
+  const tagLabel = type === 'enchantment_tag' ? 'Enchantment tags' : 'Tags'
 
   return <>
-    <div className="criteria-row" data-child={depth > 1 || undefined}>
+    <div className="criteria-row" data-group={grouped ? type : undefined}>
       <div className="criteria-row-header">
         <button type="button" className="criteria-toggle" aria-controls={id} aria-expanded={expanded}
           data-panel-focus={depth === 1 || undefined} onClick={() => setExpanded(value => !value)}>
           <span className="criteria-arrow" aria-hidden="true" />
           <span>{describeCriterion(node)}</span>
         </button>
-        {onRemove && <button type="button" className="mc-button mc-button--red mc-button--icon mc-button--small"
-          aria-label={'Remove ' + describeCriterion(node)} onClick={onRemove}>×</button>}
-      </div>
-      {expanded && <div className="criteria-row-body" id={id}>
-        {(choices.length > 1 || !known) && <select aria-label="Criterion type" value={type} onChange={event => changeType(event.target.value)}>
+        {(choices.length > 1 || !known) && <select className="criteria-type" aria-label="Criterion type"
+          value={type} onChange={event => changeType(event.target.value)}>
           {!known && <option value={type}>{type}</option>}
           {choices.map(choice => <option key={choice} value={choice}>{criterionLabels[choice]}</option>)}
         </select>}
-        {known && type === 'exact' && <PickerField title={'Choose ' + exactKind} kind={exactKind}
-          value={textValue} registry={exactRegistry} entries={exactRegistry ? undefined : idEntries(ids)}
-          open={onPick} onChoose={setValue} />}
-        {known && type === 'namespace' && <PickerField title="Choose namespace" kind="namespaces" value={textValue}
-          entries={idEntries(namespaces)} validId={value => /^[a-z0-9_.-]+$/.test(value)} open={onPick} onChoose={setValue} />}
-        {known && (type === 'tag' || type === 'enchantment_tag') && <PickerField title={'Choose ' + criterionLabels[type].toLowerCase()}
-          kind={type === 'enchantment_tag' ? 'enchantment tags' : 'registry tags'} value={textValue}
-          entries={idEntries(tags ?? [])} validId={tagId} open={onPick} onChoose={setValue} />}
-        {known && type === 'data_component' && <ComponentFields value={valueFields(node.value) as unknown as ComponentCondition}
-          catalog={catalog} onPick={onPick} onChange={value => {
-            if (value.remaining_percent && !catalog.criteria?.numericComponents) {
-              onChange({ type: 'durability', value: value.remaining_percent })
-            } else {
-              setValue(value)
-            }
-          }} />}
-        {!known && <ValueEditor value={node.value} onChange={setValue} />}
+        {grouped && <button type="button" className="mc-button mc-button--green mc-button--icon mc-button--small"
+          aria-label={'Add condition to ' + criterionLabels[type]} onClick={() => {
+            const key = nextChild.current++
+            setChildKeys(keys => [...keys, key])
+            setValue([...children, exactCriterion('')])
+            setExpanded(true)
+          }}><ButtonSymbol symbol="plus" /></button>}
+        {onRemove && <button type="button" className="mc-button mc-button--red mc-button--icon mc-button--small"
+          aria-label={'Remove ' + describeCriterion(node)} onClick={onRemove}><ButtonSymbol symbol="close" /></button>}
+      </div>
+      {!grouped && <div className="criteria-row-body" id={id} hidden={!expanded}>
+        {expanded && <>
+          {known && type === 'exact' && <PickerField title={'Choose ' + exactKind} kind={exactKind}
+            value={textValue} registry={exactRegistry} entries={exactRegistry ? undefined : registryEntries(ids)}
+            open={onPick} onChoose={setValue} />}
+          {known && type === 'namespace' && <PickerField title="Choose namespace" kind="namespaces" value={textValue}
+            entries={registryEntries(namespaces)} validId={value => /^[a-z0-9_.-]+$/.test(value)} open={onPick} onChoose={setValue} />}
+          {known && (type === 'tag' || type === 'enchantment_tag') && <PickerField title={'Choose ' + tagLabel.toLowerCase()}
+            kind={tagLabel.toLowerCase()} value={textValue}
+            groups={[{ tone: 'tags', entries: registryEntries(tags ?? [], readableRegistryName) }]}
+            validId={tagId} open={onPick} onChoose={setValue} />}
+          {known && type === 'data_component' && <ComponentFields value={valueFields(node.value) as unknown as ComponentCondition}
+            catalog={catalog} onPick={onPick} onChange={value => {
+              if (value.remaining_percent && !catalog.criteria?.numericComponents) {
+                onChange({ type: 'durability', value: value.remaining_percent })
+              } else {
+                setValue(value)
+              }
+            }} />}
+          {!known && <ValueEditor value={node.value} onChange={setValue} />}
+        </>}
       </div>}
     </div>
-    {expanded && grouped && <>
-      {children.map((child, index) => <CriterionRow key={childKeys[index] ?? index} {...props} depth={depth + 1} node={child}
+    {grouped && <div className="criteria-children" data-group={type} id={id} hidden={!expanded}>
+      {expanded && children.map((child, index) => <CriterionRow key={childKeys[index] ?? index} {...props} depth={depth + 1} node={child}
         onChange={updated => setValue(children.map((entry, position) => position === index ? updated : entry))}
         onRemove={() => {
           setChildKeys(keys => keys.filter((_, position) => position !== index))
           setValue(children.filter((_, position) => position !== index))
         }} />)}
-      <button type="button" className="mc-button mc-button--small criteria-add" onClick={() => {
-        const key = nextChild.current++
-        setChildKeys(keys => [...keys, key])
-        setValue([...children, exactCriterion('')])
-      }}>Add condition</button>
-    </>}
+    </div>}
   </>
 }
 
@@ -126,17 +137,22 @@ function tagId(value: string) {
   return /^#?[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value)
 }
 
-function RangeFields({ value, percent, onChange }: {
-  value: DoubleRange; percent: boolean; onChange: (range: DoubleRange) => void
+function readableRegistryName(id: string) {
+  const path = id.slice(id.indexOf(':') + 1).replaceAll('_', ' ')
+  return path.charAt(0).toUpperCase() + path.slice(1)
+}
+
+function RangeFields({ value, bounds, onChange }: {
+  value: DoubleRange; bounds?: NumericBounds & { wholeNumbers?: boolean }; onChange: (range: DoubleRange) => void
 }) {
   return <div className="criteria-range">
     {(['min', 'max'] as const).map(bound => {
       const inclusive = bound === 'min' ? 'min_inclusive' : 'max_inclusive'
       const label = bound === 'min' ? 'Minimum' : 'Maximum'
       return <div key={bound} className="criteria-bound">
-        <label className="field">{label}{percent ? ' (%)' : ''}
-          <input type="number" min={percent ? 0 : undefined} max={percent ? 100 : undefined}
-            step="any" value={value[bound] ?? ''} onChange={event => {
+        <label className="field">{label}
+          <input type="number" min={bounds?.min} max={bounds?.max}
+            step={bounds?.wholeNumbers ? 1 : 'any'} value={value[bound] ?? ''} onChange={event => {
               const number = event.target.valueAsNumber
               onChange({ ...value, [bound]: Number.isFinite(number) ? number : undefined })
             }} />
@@ -153,38 +169,110 @@ function ComponentFields({ value, catalog, onPick, onChange }: {
 }) {
   const component = value.component ?? ''
   const entries = catalog.criteria?.components ?? {}
-  const compare = component !== '' && entries[component] !== false
-  const range = compare && numericComponent(component, catalog)
-  const damage = component === 'minecraft:damage'
-  const operation = value.remaining_percent ? 'remaining_percent' : value.range ? 'range'
-    : Object.hasOwn(value, 'equals') ? 'equals' : 'present'
-  return <>
-    <PickerField title="Choose data component" kind="data components" value={component}
-      entries={idEntries(Object.keys(entries))} open={onPick} onChoose={id => {
-        if (id !== component) {
-          onChange({ component: id })
-        }
-      }} />
-    {component && <select aria-label="Component comparison" value={operation} onChange={event => {
-      const next = event.target.value
-      if (next === 'equals') {
-        onChange({ component, equals: componentDefault(component, catalog) })
-      } else if (next === 'range' || next === 'remaining_percent') {
-        onChange({ component, [next]: {} })
-      } else {
-        onChange({ component })
+  const profiles = catalog.criteria?.componentFields ?? {}
+  const specs = profiles[component] ?? []
+  const editableSpecs = specs.filter(spec => spec.editable !== false)
+  const enchantments = component === 'minecraft:enchantments' || component === 'minecraft:stored_enchantments'
+  const choices = registryEntries(Object.keys(entries).sort(), readableRegistryName)
+  const checks = value.fields ?? []
+  const operation = value.fields ? 'fields'
+    : value.remaining_percent || value.range || Object.hasOwn(value, 'equals') ? 'existing' : 'present'
+  const editFields = (fields: ComponentFieldCheck[]) => onChange(fields.length ? { component, fields } : { component })
+  const initialCheck = (spec: ComponentFieldSpec): ComponentFieldCheck => ({ path: spec.path, equals: spec.example })
+  const selectedPaths = new Set(checks.map(check => componentFieldPathKey(check.path)))
+  const available = editableSpecs.filter(spec => !selectedPaths.has(componentFieldPathKey(spec.path)))
+  const documentation = new Map<string, string>()
+  if (operation === 'fields') {
+    for (const spec of specs) {
+      if (spec.documentation && selectedPaths.has(componentFieldPathKey(spec.path))) {
+        documentation.set(spec.documentation.url, spec.documentation.label)
       }
-    }}>
-      <option value="present">Is present</option>
-      {compare && <option value="equals">Equals</option>}
-      {(range || operation === 'range') && <option value="range">{damage ? 'Damage points in range' : 'In range'}</option>}
-      {damage && <option value="remaining_percent">Remaining durability in range</option>}
-    </select>}
-    {operation === 'equals' && <ItemComponentValue key={component} component={component} value={value.equals}
-      catalog={catalog} onChange={equals => onChange({ component, equals })} />}
-    {operation === 'range' && <RangeFields value={value.range ?? {}} percent={false}
-      onChange={range => onChange({ component, range })} />}
-    {operation === 'remaining_percent' && <RangeFields value={value.remaining_percent ?? {}} percent
-      onChange={remaining_percent => onChange({ component, remaining_percent })} />}
+    }
+  }
+  return <>
+    <div className="criteria-component-controls">
+      <PickerField title="Choose data component" kind="data components" value={component}
+        groups={[
+          { label: 'Editable fields', tone: 'fields', entries: choices.filter(entry => profiles[entry.id]?.some(spec => spec.editable !== false)) },
+          { label: 'Presence only', tone: 'presence', entries: choices.filter(entry => !profiles[entry.id]?.some(spec => spec.editable !== false)) },
+        ]} validId={id => Object.hasOwn(entries, id)} open={onPick} onChoose={id => {
+          if (id !== component) {
+            onChange({ component: id })
+          }
+        }} />
+      {component && (editableSpecs.length > 0 || operation !== 'present'
+        ? <div className="criteria-component-operation">
+          <select aria-label="Component comparison" value={operation} onChange={event => {
+            if (event.target.value === 'fields' && editableSpecs.length > 0) {
+              editFields([initialCheck(editableSpecs[0])])
+            } else {
+              onChange({ component })
+            }
+          }}>
+            <option value="present">Is present</option>
+            {(editableSpecs.length > 0 || operation === 'fields') && <option value="fields">
+              {enchantments ? 'Check levels' : 'Check fields'}
+            </option>}
+            {operation === 'existing' && <option value="existing">Existing comparison</option>}
+          </select>
+          {[...documentation].map(([url, label]) => <a key={url} className="criteria-component-docs" href={url}
+            target="_blank" rel="noopener noreferrer">{label}</a>)}
+        </div>
+        : <span className="criteria-presence">Is present</span>)}
+    </div>
+    {operation === 'existing' && <>
+      {value.remaining_percent && <RangeFields value={value.remaining_percent} bounds={{ min: 0, max: 100 }}
+        onChange={remaining_percent => onChange({ component, remaining_percent })} />}
+      {value.range && <RangeFields value={value.range}
+        onChange={range => onChange({ component, range })} />}
+      {Object.hasOwn(value, 'equals') && (enchantments ? <ValueSummary value={value.equals} />
+        : <ItemComponentValue component={component} value={value.equals} catalog={catalog}
+          onChange={equals => onChange({ component, equals })} />)}
+    </>}
+    {operation === 'fields' && <div className="criteria-component-checks">
+      {checks.map((check, index) => {
+        const key = componentFieldPathKey(check.path)
+        const spec = specs.find(entry => componentFieldPathKey(entry.path) === key)
+        const editable = spec && spec.editable !== false
+        const fieldChoices = editable ? editableSpecs.filter(entry => entry === spec || available.includes(entry)) : available
+        const edit = (next: ComponentFieldCheck) => editFields(checks.map((entry, position) => index === position ? next : entry))
+        const label = spec?.label ?? (check.path.join('.') || 'Value')
+        return <div key={index} className="criteria-component-check">
+          <div className="criteria-component-check-header">
+            <select aria-label={enchantments ? 'Enchantment' : 'Component field'} value={key} onChange={event => {
+              const next = fieldChoices.find(entry => componentFieldPathKey(entry.path) === event.target.value)
+              if (next) {
+                edit(initialCheck(next))
+              }
+            }}>
+              {!editable && <option value={key}>{label}</option>}
+              {fieldChoices.map(field => <option key={componentFieldPathKey(field.path)} value={componentFieldPathKey(field.path)}>{field.label}</option>)}
+            </select>
+            {(spec?.supportsRange || check.range) && <select aria-label={enchantments ? 'Level comparison' : label + ' comparison'}
+              value={check.range ? 'range' : 'equals'} disabled={!editable} onChange={event => {
+                if (editable) {
+                  edit(event.target.value === 'range' ? { path: check.path, range: {} } : initialCheck(spec))
+                }
+              }}>
+              <option value="equals">Equals</option>
+              <option value="range">In range</option>
+            </select>}
+            <button type="button" className="mc-button mc-button--red mc-button--icon mc-button--small"
+              aria-label={'Remove ' + label + ' check'} onClick={() => editFields(checks.filter((_, position) => position !== index))}>
+              <ButtonSymbol symbol="close" />
+            </button>
+          </div>
+          {check.range ? <RangeFields value={check.range} bounds={spec} onChange={range => edit({ path: check.path, range })} />
+            : editable ? <ValueEditor key={key} value={check.equals} label={enchantments ? 'Level' : label} fixedType
+              numberBounds={spec} numberStep={spec.wholeNumbers ? 1 : undefined} onChange={equals => edit({ path: check.path, equals })} />
+              : <ValueSummary value={check.equals} />}
+        </div>
+      })}
+      {available.length > 0 && <button type="button" className="mc-button mc-button--green mc-button--small"
+        title={enchantments ? 'Every listed enchantment level must match' : 'Every field check must match'}
+        onClick={() => editFields([...checks, initialCheck(available[0])])}>
+        <ButtonSymbol symbol="plus" /> {enchantments ? 'Add enchantment' : 'Add field check'}
+      </button>}
+    </div>}
   </>
 }

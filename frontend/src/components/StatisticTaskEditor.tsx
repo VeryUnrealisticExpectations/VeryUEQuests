@@ -1,6 +1,7 @@
 import type { Catalog, Task } from '../types.ts'
 import { exactCriterion, exactId } from '../lib/criteria.ts'
-import { idEntries, PickerField } from './ValuePicker.tsx'
+import { registryEntries } from '../lib/registryPicker.ts'
+import { PickerField } from './ValuePicker.tsx'
 import type { OpenPicker } from './ValuePicker.tsx'
 
 export function StatisticTaskEditor({ task, catalog, onPick, onChange }:
@@ -16,7 +17,7 @@ export function StatisticTaskEditor({ task, catalog, onPick, onChange }:
         }
       }} />
     <PickerField title="Choose statistic" kind="statistics" value={exactId(task.criteria) ?? ''}
-      entries={idEntries(selected?.values ?? [])} open={onPick}
+      entries={registryEntries(selected?.values ?? [])} open={onPick}
       onChoose={statistic => onChange({ ...task, criteria: exactCriterion(statistic) })} />
   </>
 }

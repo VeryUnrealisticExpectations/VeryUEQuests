@@ -1,3 +1,4 @@
+import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { useEffect, useRef, useState } from 'react'
 import type { Catalog, ChatComponent, ComponentObject, ComponentTextContext } from '../types.ts'
 import { isChatComponent, plainComponentText } from '../lib/components.ts'
@@ -71,7 +72,7 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
           textContext={textContext} catalog={catalog} epoch={epoch} multiline /> : <ValueEditor label={`Argument ${index + 1}`}
           value={argument} onChange={next => update({ with: (object.with ?? []).map((entry, i) => i === index ? next : entry) })} />}
         <button type="button" className="mc-button mc-button--red mc-button--small" onClick={() => update({ with: (object.with ?? []).filter((_, i) => i !== index) })}>Remove argument</button>
-      </div>)}<button type="button" className="mc-button mc-button--green mc-button--small" onClick={() => update({ with: [...(object.with ?? []), ''] })}>+ Argument</button></div>
+      </div>)}<button type="button" className="mc-button mc-button--green mc-button--small" onClick={() => update({ with: [...(object.with ?? []), ''] })}><ButtonSymbol symbol="plus" /> Add argument</button></div>
     </>}
     {kind === 'keybind' && <>
       <ResourceIdPicker kind="keybinds" value={object.keybind ?? ''}

@@ -1,3 +1,4 @@
+import { ButtonSymbol } from './ButtonSymbol.tsx'
 import {useState} from 'react'
 import type {Catalog, ComponentTextContext, Quest, Section} from '../types.ts'
 import {plainComponentText} from '../lib/components.ts'
@@ -108,14 +109,14 @@ export function QuestReviewStage({
                             <span><strong>{name}</strong><small>{chapter}</small></span>
                         </button> : <span>{name}</span>}
                         <button type="button" className="mc-button mc-button--icon mc-button--small"
-                                aria-label={'Remove prerequisite ' + name} onClick={() => onRemove(id)}>×
+                                aria-label={'Remove prerequisite ' + name} onClick={() => onRemove(id)}><ButtonSymbol symbol="close" />
                         </button>
                     </li>
                 })}
             </ul>}
             {dependencyError && <p className="form-error" role="alert">{dependencyError}</p>}
             <button type="button" id="quest-prerequisites" className="mc-button wizard-add" aria-expanded={active}
-                    aria-controls="quest-wizard-panel" onClick={onOpen}>+ Add prerequisite
+                    aria-controls="quest-wizard-panel" onClick={onOpen}><ButtonSymbol symbol="plus" /> Add prerequisite
             </button>
         </section>
     </>
