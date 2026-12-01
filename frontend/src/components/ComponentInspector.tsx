@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Catalog, ChatComponent, ComponentObject, ComponentTextContext } from '../types.ts'
 import { isChatComponent, plainComponentText } from '../lib/components.ts'
 import { validateComponent } from '../lib/componentPreview.ts'
@@ -6,16 +6,18 @@ import { ComponentEditor } from './ComponentEditor.tsx'
 import { RegistryPicker } from './RegistryPicker.tsx'
 import { TranslationKeyPicker } from './TranslationKeyPicker.tsx'
 import { ComponentEditingScope } from './ComponentEditingScope.tsx'
+import { ItemComponentFields } from './ItemComponentFields.tsx'
+import { ResourceIdPicker } from './ResourceIdPicker.tsx'
+import { ValueEditor } from './ValueEditor.tsx'
 
-export type ComponentInspectorKind = 'translate' | 'keybind' | 'hover' | 'json'
+export type ComponentInspectorKind = 'translate' | 'keybind' | 'hover' | 'fields'
 export function ComponentInspector({ kind, initial, textContext, catalog, epoch = 0, onApply, onClose }:
   { kind: ComponentInspectorKind; initial: ChatComponent; textContext?: ComponentTextContext; catalog?: Catalog; epoch?: number;
     onApply: (value: ChatComponent) => void; onClose: () => void }) {
   const [draft, setDraft] = useState<ChatComponent>(() => structuredClone(initial))
-  const [json, setJson] = useState(() => JSON.stringify(initial, null, 2))
+  const [advanced, setAdvanced] = useState<unknown>(() => structuredClone(initial))
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
-  const id = useId()
   const panel = useRef<HTMLElement>(null)
   const validation = useRef<AbortController | undefined>(undefined)
   const version = useRef(0)
@@ -37,7 +39,7 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
     validation.current?.abort(); validation.current = controller
     const submittedVersion = version.current
     try {
-      const next: unknown = kind === 'json' ? JSON.parse(json) : draft
+      const next: unknown = kind === 'fields' ? advanced : draft
       if (!isChatComponent(next)) {
         throw new Error('Enter a Minecraft text component.')
       }
@@ -53,7 +55,7 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
     finally { if (!controller.signal.aborted && validation.current === controller) { validation.current = undefined; setChecking(false) } }
   }
   const close = () => { validation.current?.abort(); validation.current = undefined; onClose() }
-  return <ComponentEditingScope><section ref={panel} className="component-inspector" aria-label={kind === 'json' ? 'Component JSON' : `Edit ${kind}`} onKeyDown={event => {
+  return <ComponentEditingScope><section ref={panel} className="component-inspector" aria-label={`Edit ${kind}`} onKeyDown={event => {
     if (!event.defaultPrevented && event.key === 'Enter' && !event.nativeEvent.isComposing && (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) {
       event.preventDefault(); event.stopPropagation(); void submit()
     }
@@ -66,16 +68,15 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
       {object.fallback !== undefined && <label className="field">Fallback text<input value={object.fallback} onChange={event => update({ fallback: event.target.value })} /></label>}
       <div className="component-arguments"><span>Arguments</span>{(object.with ?? []).map((argument, index) => <div key={index} className="component-argument">
         {isChatComponent(argument) ? <ComponentEditor label={`Argument ${index + 1}`} value={argument} onChange={next => update({ with: (object.with ?? []).map((entry, i) => i === index ? next : entry) })}
-          textContext={textContext} catalog={catalog} epoch={epoch} multiline /> : <label className="field">Argument {index + 1} JSON<textarea defaultValue={JSON.stringify(argument)} onChange={event => {
-          try { const next: unknown = JSON.parse(event.target.value); event.target.setCustomValidity(''); update({ with: (object.with ?? []).map((entry, i) => i === index ? next : entry) }) }
-          catch { event.target.setCustomValidity('Enter a valid JSON value.') }
-        }} /></label>}
+          textContext={textContext} catalog={catalog} epoch={epoch} multiline /> : <ValueEditor label={`Argument ${index + 1}`}
+          value={argument} onChange={next => update({ with: (object.with ?? []).map((entry, i) => i === index ? next : entry) })} />}
         <button type="button" className="mc-button mc-button--red mc-button--small" onClick={() => update({ with: (object.with ?? []).filter((_, i) => i !== index) })}>Remove argument</button>
       </div>)}<button type="button" className="mc-button mc-button--green mc-button--small" onClick={() => update({ with: [...(object.with ?? []), ''] })}>+ Argument</button></div>
     </>}
-    {kind === 'keybind' && <><label className="field">Keybind<input required value={object.keybind ?? ''} list={`${id}-keybind-keys`}
-      onChange={event => update({ keybind: event.target.value })} placeholder="key.jump" /></label>
-      <datalist id={`${id}-keybind-keys`}>{textContext?.keybinds.map(entry => <option key={entry.key} value={entry.key}>{entry.label} · {entry.resolved}</option>)}</datalist>
+    {kind === 'keybind' && <>
+      <ResourceIdPicker kind="keybinds" value={object.keybind ?? ''}
+        entries={textContext?.keybinds.map(entry => ({ id: entry.key, name: entry.label + ' · ' + entry.resolved })) ?? []}
+        validId={value => value.length > 0 && !/\s/.test(value)} onChoose={keybind => update({ keybind })} />
       <small className="muted">Current key: {plainComponentText(object, textContext)}</small></>}
     {kind === 'hover' && <>
       <label className="field">Hover type<select value={action} onChange={event => {
@@ -93,11 +94,8 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
           catalog={catalog} epoch={epoch} /> : <label className="field">Hover item<input value={String(hover.id ?? 'minecraft:book')}
             onChange={event => updateHover({ ...hover, id: event.target.value })} /></label>}
         <label className="field">Count<input type="number" min={1} step={1} value={Number(hover.count ?? 1)} onChange={event => updateHover({ ...hover, count: Number(event.target.value) })} /></label>
-        <label className="field">Item components JSON<textarea defaultValue={JSON.stringify(hover.components ?? {}, null, 2)} onChange={event => {
-          try { const components: unknown = JSON.parse(event.target.value); if (!components || typeof components !== 'object' || Array.isArray(components)) { throw new Error(); }
-            event.target.setCustomValidity(''); updateHover({ ...hover, components }) }
-          catch { event.target.setCustomValidity('Enter a JSON object.') }
-        }} /></label>
+        <details><summary>Item components</summary><ItemComponentFields value={hover.components} catalog={catalog}
+          onChange={components => updateHover({ ...hover, components })} /></details>
       </>}
       {action === 'show_entity' && <>
         {catalog ? <RegistryPicker label="Entity type" kind="entities" value={String(hover.id ?? 'minecraft:pig')} onChange={id => updateHover({ ...hover, id })}
@@ -110,11 +108,11 @@ export function ComponentInspector({ kind, initial, textContext, catalog, epoch 
         {hover.name !== undefined && <ComponentEditor label="Entity name" value={isChatComponent(hover.name) ? hover.name : ''}
           onChange={name => updateHover({ ...hover, name })} textContext={textContext} catalog={catalog} epoch={epoch} />}
       </>}
-      {!['show_text', 'show_item', 'show_entity'].includes(action) && <p className="muted">Edit this hover event in Advanced JSON to preserve its native fields.</p>}
+      {!['show_text', 'show_item', 'show_entity'].includes(action) && <p className="muted">Use Fields to edit this hover event.</p>}
     </>}
-    {kind === 'json' && <label className="field component-json">Native Component JSON<textarea rows={8} spellCheck={false} value={json} onChange={event => {
-      version.current++; setJson(event.target.value); setError('')
-    }} /></label>}
+    {kind === 'fields' && <ValueEditor label="Text component" value={advanced} onChange={next => {
+      version.current++; setAdvanced(next); setError('')
+    }} />}
     {error && <p className="field-error" role="alert">{error}</p>}
     <div className="component-inspector-actions"><button type="button" className="mc-button mc-button--small" onClick={close}>Cancel</button>
       <button type="button" className="mc-button mc-button--green mc-button--small" disabled={checking} onClick={() => void submit()}>{checking ? 'Checking…' : 'Apply'}</button></div>

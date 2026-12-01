@@ -2,17 +2,16 @@ import type { Catalog, Task } from '../types.ts'
 import { integerInput, taskInputId } from '../lib/questWizard.ts'
 import type { InputDrafts } from '../lib/questWizard.ts'
 import { exactCriterion, exactId } from '../lib/criteria.ts'
+import { idEntries, PickerField } from './ValuePicker.tsx'
+import type { OpenPicker } from './ValuePicker.tsx'
 
-export function TravelCoordinatesEditor({ task, rowKey, catalog, inputs, onInput, onChange }:
+export function TravelCoordinatesEditor({ task, rowKey, catalog, inputs, onInput, onPick, onChange }:
   { task: Task; rowKey: string; catalog: Catalog; inputs: InputDrafts;
-    onInput: (id: string, text: string) => void; onChange: (task: Task) => void }) {
-  const dimensionId = taskInputId(rowKey, 'dimensions')
+    onInput: (id: string, text: string) => void; onPick: OpenPicker; onChange: (task: Task) => void }) {
   return <>
-    <label className="field">Dimension
-      <input data-panel-focus type="text" list={dimensionId} value={exactId(task.criteria) ?? ''}
-        onChange={event => onChange({ ...task, criteria: exactCriterion(event.target.value) })} />
-      <datalist id={dimensionId}>{catalog.dimensions?.map(id => <option key={id} value={id} />)}</datalist>
-    </label>
+    <PickerField title="Choose dimension" kind="dimensions" value={exactId(task.criteria) ?? ''}
+      entries={idEntries(catalog.dimensions ?? [])} open={onPick}
+      onChoose={dimension => onChange({ ...task, criteria: exactCriterion(dimension) })} />
     <p className="muted">Both corners are inclusive block coordinates. Set matching corners to require one block.</p>
     {(['min', 'max'] as const).map(corner => <fieldset key={corner}>
       <legend>{corner === 'min' ? 'Minimum' : 'Maximum'}</legend>

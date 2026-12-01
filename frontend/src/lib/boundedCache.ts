@@ -9,6 +9,7 @@ export class BoundedCache<K, V> {
   }
   get bytes() { return this.used }
   get size() { return this.entries.size }
+  peek(key: K): V | undefined { return this.entries.get(key)?.value }
   get(key: K): V | undefined {
     const entry = this.entries.get(key)
     if (!entry) {

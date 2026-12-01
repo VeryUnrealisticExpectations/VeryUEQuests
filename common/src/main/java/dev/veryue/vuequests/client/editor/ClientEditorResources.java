@@ -43,6 +43,8 @@ public class ClientEditorResources implements EditorResourceSource {
     private Language lastLanguage;
     private int optionsFingerprint;
     private String catalogRevision;
+    private String itemModelRevision;
+    private CompletableFuture<byte[]> itemModelArchive;
 
     public static void initialize() {
         instance = new ClientEditorResources();
@@ -256,6 +258,17 @@ public class ClientEditorResources implements EditorResourceSource {
             });
             return List.copyOf(names);
         });
+    }
+
+    @Override
+    public synchronized CompletableFuture<byte[]> itemModels() {
+        String revision = QuestEditorAssets.revision();
+        if (!revision.equals(itemModelRevision)) {
+            itemModelRevision = revision;
+            itemModelArchive = Minecraft.getInstance().submit(() -> ItemModelArchive.collect(hostingClient().getResourceManager()))
+                    .thenApplyAsync(resources -> ItemModelArchive.encode(resources, revision));
+        }
+        return itemModelArchive;
     }
 
     @Override

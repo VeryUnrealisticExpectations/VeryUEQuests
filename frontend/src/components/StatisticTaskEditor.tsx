@@ -1,20 +1,22 @@
 import type { Catalog, Task } from '../types.ts'
-import { ResourceIdPicker } from './ResourceIdPicker.tsx'
 import { exactCriterion, exactId } from '../lib/criteria.ts'
+import { idEntries, PickerField } from './ValuePicker.tsx'
+import type { OpenPicker } from './ValuePicker.tsx'
 
-export function StatisticTaskEditor({ task, catalog, onChange }:
-  { task: Task; catalog: Catalog; onChange: (task: Task) => void }) {
+export function StatisticTaskEditor({ task, catalog, onPick, onChange }:
+  { task: Task; catalog: Catalog; onPick: OpenPicker; onChange: (task: Task) => void }) {
   const types = catalog.statisticTypes ?? []
   const selected = types.find(type => type.id === task.stat_type)
   return <>
-    <label className="field">Statistic type
-      <select data-panel-focus value={task.stat_type ?? ''} onChange={event => onChange({ ...task, stat_type: event.target.value, criteria: exactCriterion('') })}>
-        {!selected && <option value={task.stat_type ?? ''}>{task.stat_type || 'Choose statistic type'}</option>}
-        {types.map(type => <option key={type.id} value={type.id}>{type.name} ({type.id})</option>)}
-      </select>
-    </label>
-    <ResourceIdPicker key={task.stat_type} kind="statistics" value={exactId(task.criteria) ?? ''}
-      entries={(selected?.values ?? []).map(id => ({ id, name: id }))}
+    <PickerField title="Choose statistic type" kind="statistic types" value={task.stat_type ?? ''} entries={types}
+      validId={id => types.some(type => type.id === id)} open={onPick}
+      onChoose={stat_type => {
+        if (stat_type !== task.stat_type) {
+          onChange({ ...task, stat_type, criteria: exactCriterion('') })
+        }
+      }} />
+    <PickerField title="Choose statistic" kind="statistics" value={exactId(task.criteria) ?? ''}
+      entries={idEntries(selected?.values ?? [])} open={onPick}
       onChoose={statistic => onChange({ ...task, criteria: exactCriterion(statistic) })} />
   </>
 }

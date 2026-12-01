@@ -107,11 +107,7 @@ public class CriteriaTypes {
 
     private static <T> Predicate<T> durability(CriteriaTarget<T> domain, DoubleRange expected) {
         Function<T, ItemStack> stack = domain.stack();
-        return value -> {
-            ItemStack candidate = stack.apply(value);
-            int maximum = candidate.getMaxDamage();
-            return maximum > 0 && expected.contains(100d * (maximum - candidate.getDamageValue()) / maximum);
-        };
+        return value -> ComponentCondition.matchesRemainingDurability(stack.apply(value), expected);
     }
 
     private static <T> Predicate<T> enchantmentTag(CriteriaTarget<T> domain, Identifier expected) {

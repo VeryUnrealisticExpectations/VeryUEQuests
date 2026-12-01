@@ -29,6 +29,8 @@ import {StatisticTaskEditor} from './StatisticTaskEditor.tsx'
 import {TravelCoordinatesEditor} from './TravelCoordinatesEditor.tsx'
 import {CustomTaskEditor, TaskListEditor, TaskTypePicker} from './TaskListEditor.tsx'
 import {CriteriaBuilder} from './CriteriaBuilder.tsx'
+import {ValuePicker} from './ValuePicker.tsx'
+import type {PickerRequest} from './ValuePicker.tsx'
 import {criteriaTarget} from '../lib/criteria.ts'
 import {WizardDialog} from './WizardDialog.tsx'
 
@@ -100,6 +102,7 @@ export function QuestEditorDialog({
     const [stage, setStage] = useState<QuestStage>('details')
     const [visited, setVisited] = useState<QuestStage[]>(['details'])
     const [opened, setOpened] = useState<{ panel: Panel; trigger: string }>()
+    const [picker, setPicker] = useState<PickerRequest>()
     const [focusRequest, setFocusRequest] = useState<{ id: string }>()
     const [dependencyError, setDependencyError] = useState('')
     const panel = opened?.panel
@@ -126,16 +129,28 @@ export function QuestEditorDialog({
         if (!focusRequest) {
             return
         }
-        const requested = document.getElementById(focusRequest.id)
-        const element = focusRequest.id === 'quest-wizard-panel'
-            ? requested?.querySelector<HTMLElement>('[data-panel-focus]') ?? document.getElementById('quest-wizard-panel-title')
+        const pickerPane = document.getElementById('quest-wizard-picker')
+        const requested = (focusRequest.id === 'quest-wizard-panel' ? pickerPane : null) ?? document.getElementById(focusRequest.id)
+        const element = requested?.id === 'quest-wizard-panel' || requested?.id === 'quest-wizard-picker'
+            ? requested.querySelector<HTMLElement>('[data-panel-focus]') ?? requested.querySelector('h3')
             : requested
         element?.closest('details')?.setAttribute('open', '')
         element?.focus()
     }, [focusRequest])
 
     const focus = (id: string) => setFocusRequest({id})
+    const openPicker = (request: PickerRequest) => {
+        setPicker(request)
+        focus('quest-wizard-picker')
+    }
+    const closePicker = () => {
+        setPicker(undefined)
+        if (picker) {
+            focus(picker.trigger)
+        }
+    }
     const open = (next: Panel, trigger: string, target = 'quest-wizard-panel') => {
+        setPicker(undefined)
         setOpened({panel: next, trigger})
         focus(target)
     }
@@ -146,6 +161,7 @@ export function QuestEditorDialog({
         }
     }
     const navigate = (next: QuestStage, target = 'quest-stage-heading') => {
+        setPicker(undefined)
         setStage(next)
         setVisited(current => current.includes(next) ? current : [...current, next])
         setOpened(undefined)
@@ -246,9 +262,11 @@ export function QuestEditorDialog({
     const sharedSettings = localization.locale !== 'en_us'
     const background = draft.display.background_sprite ?? DEFAULT_QUEST_BACKGROUND
     let panelTitle: string | undefined
+    let directPicker = false
     let panelContent: ReactNode
     if (panel?.kind === 'detail') {
         if (panel.field === 'icon') {
+            directPicker = true
             panelTitle = 'Choose quest icon'
             panelContent =
                 <RegistryPicker key="quest-icon" label="Search quest icons" value={draft.display.icon} catalog={catalog}
@@ -258,6 +276,7 @@ export function QuestEditorDialog({
                                     close()
                                 }}/>
         } else if (panel.field === 'background') {
+            directPicker = true
             panelTitle = 'Choose quest background'
             panelContent = <QuestBackgroundPicker value={background} backgrounds={textContext.questBackgrounds ?? []}
                                                   revision={textContext.assetRevision}
@@ -269,6 +288,7 @@ export function QuestEditorDialog({
             panelTitle = textFields.find(field => field.field === panel.field)?.panelTitle
         }
     } else if (panel?.kind === 'type') {
+        directPicker = true
         panelTitle = 'Choose ' + panel.taskKind + ' type'
         panelContent = <TaskTypePicker kind={panel.taskKind} catalog={catalog} epoch={epoch} value={selected?.task.type}
                                        onChoose={type => selectType(panel.taskKind, type)}/>
@@ -282,30 +302,33 @@ export function QuestEditorDialog({
         if (target && task.type !== 'vuequests:travel_coordinates' && task.type !== 'vuequests:statistic') {
             panelTitle = 'Match criteria'
             panelContent = <>
-                <CriteriaBuilder key={key} task={task} target={target} catalog={catalog} epoch={epoch} rowKey={key} inputs={inputs}
-                                 onInput={input} clearInputs={clearInputPrefix}
+                <CriteriaBuilder key={key + task.type} task={task} target={target} catalog={catalog} onPick={openPicker}
                                  onChange={criteria => updateTask(panel.taskKind, key, {...task, criteria})}/>
                 <div className="wizard-panel-actions">
                     <button type="button" className="mc-button" onClick={close}>Done</button>
                 </div>
             </>
         } else if (task.type === 'vuequests:item') {
+            directPicker = true
             panelTitle = 'Choose reward item'
             panelContent = <RegistryPicker key={key} label="Search items" value={task.item?.id ?? ''} catalog={catalog}
                                            epoch={epoch} panel
                                            onChange={id => commit({item: {...task.item, id}})}/>
         } else if (task.type === 'vuequests:advancement') {
+            directPicker = true
             panelTitle = 'Choose advancement'
             panelContent =
                 <AdvancementPicker key={key} entries={catalog.advancements ?? []} value={task.advancement ?? ''}
                                    onChoose={advancement => commit({advancement})}/>
         } else if (task.type === 'vuequests:loot_table') {
+            directPicker = true
             panelTitle = 'Choose loot table'
             panelContent = <ResourceIdPicker key={key} kind="loot tables"
                                              entries={(catalog.lootTables ?? []).map(id => ({id, name: id}))}
                                              value={task.loot_table ?? ''}
                                              onChoose={loot_table => commit({loot_table})}/>
         } else if (task.type === 'vuequests:attribute') {
+            directPicker = true
             panelTitle = 'Choose player attribute'
             panelContent = <ResourceIdPicker key={key} kind="player attributes" entries={catalog.attributes ?? []}
                                              value={task.attribute ?? ''} onChoose={attribute => commit({attribute})}/>
@@ -313,10 +336,10 @@ export function QuestEditorDialog({
             panelTitle = task.type === 'vuequests:statistic' ? 'Choose statistic' : 'Edit travel coordinates'
             panelContent = <>
                 {task.type === 'vuequests:statistic'
-                    ? <StatisticTaskEditor key={key} task={task} catalog={catalog}
+                    ? <StatisticTaskEditor key={key} task={task} catalog={catalog} onPick={openPicker}
                                            onChange={changed => updateTask(panel.taskKind, key, changed)}/>
                     :
-                    <TravelCoordinatesEditor task={task} rowKey={key} catalog={catalog} inputs={inputs} onInput={input}
+                    <TravelCoordinatesEditor task={task} rowKey={key} catalog={catalog} inputs={inputs} onInput={input} onPick={openPicker}
                                              onChange={changed => updateTask(panel.taskKind, key, changed)}/>}
                 <div className="wizard-panel-actions">
                     <button type="button" className="mc-button" onClick={close}>Done</button>
@@ -338,9 +361,7 @@ export function QuestEditorDialog({
             </>
         } else {
             panelTitle = 'Edit ' + panel.taskKind + ' fields'
-            panelContent = <><CustomTaskEditor key={key} kind={panel.taskKind} row={selected} inputs={inputs}
-                                               catalog={catalog}
-                                               onInput={input}
+            panelContent = <><CustomTaskEditor key={key} kind={panel.taskKind} row={selected} catalog={catalog}
                                                onChange={(rowKey, changed) => updateTask(panel.taskKind, rowKey, changed)}/>
                 <div className="wizard-panel-actions">
                     <button type="button" className="mc-button" onClick={close}>Done</button>
@@ -348,12 +369,22 @@ export function QuestEditorDialog({
             </>
         }
     } else if (panel?.kind === 'prerequisites') {
+        directPicker = true
         panelTitle = 'Choose prerequisites'
         panelContent = <PrerequisitePicker draft={draft} sections={sections} textContext={textContext} epoch={epoch}
                                            blocked={blocked}
                                            onToggle={selectPrerequisite} onGoToQuest={goToPrerequisite}/>
     }
     const textPanel = panel?.kind === 'detail' && textFields.some(({field}) => field === panel.field)
+
+    const pickerPane = picker ? {
+        title: picker.title,
+        content: <ValuePicker key={picker.trigger} request={picker} catalog={catalog} epoch={epoch} onChoose={value => {
+            picker.onChoose(value)
+            closePicker()
+        }}/>,
+        onClose: closePicker,
+    } : directPicker && panelTitle ? {title: panelTitle, content: panelContent, onClose: close} : undefined
 
     return <WizardDialog title={quest ? 'Edit quest' : 'Create quest'}
                          titleAside={<span className="wizard-chapter"><QuestNodeIcon display={draft.display}
@@ -364,7 +395,7 @@ export function QuestEditorDialog({
                              ...entry,
                              complete: visited.includes(entry.id) && !issues.some(issue => entry.id === 'review' || issue.stage === entry.id),
                          }))}
-                         stage={stage} onNavigate={navigate} panelTitle={panelTitle}
+                         stage={stage} onNavigate={navigate} panelTitle={directPicker ? undefined : panelTitle} picker={pickerPane}
                          panel={<>
                              {textFields.map(({field, label}) => <LocalizedTextField key={field} label={label}
                                                                                      value={editableDraft.display[field]}
@@ -390,7 +421,7 @@ export function QuestEditorDialog({
                              {textPanel && <div className="wizard-panel-actions">
                                  <button type="button" className="mc-button" onClick={close}>Done</button>
                              </div>}
-                             {panelContent}
+                             {!directPicker && panelContent}
                          </>}
                          onClosePanel={close} onClose={onClose} onDelete={onDelete}
                          submitLabel={quest ? 'Apply changes' : 'Create quest'}
@@ -413,6 +444,7 @@ export function QuestEditorDialog({
                                onDisplay={display} onPosition={changePosition}/>}
         {(['objective', 'reward'] as const).map(kind => stage === (kind === 'objective' ? 'objectives' : 'rewards') &&
             <TaskListEditor key={kind} kind={kind} rows={rows[kind]} inputs={inputs} catalog={catalog} epoch={epoch}
+                            onOpenPicker={openPicker}
                             activeTrigger={opened?.trigger}
                             onInput={input} onChange={(key, task) => updateTask(kind, key, task)}
                             onRemove={key => removeTask(kind, key)}

@@ -72,6 +72,11 @@ public class QuestEditorResources {
         }
     }
 
+    public static CompletableFuture<byte[]> itemModels() {
+        EditorResourceSource source = source();
+        return source == null ? CompletableFuture.completedFuture(null) : source.itemModels();
+    }
+
     public static CompletableFuture<JsonObject> preview(JsonObject request) {
         EditorResourceSource source = source();
         if (source == null) {
