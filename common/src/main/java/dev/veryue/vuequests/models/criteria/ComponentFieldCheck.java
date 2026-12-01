@@ -30,10 +30,13 @@ public record ComponentFieldCheck(List<String> path, Optional<Dynamic<?>> expect
     }
 
     public Component describe(String label) {
-        String comparison = range.map(bounds -> bounds.format("")).orElseGet(() -> {
-            JsonElement value = expected.orElseThrow().convert(JsonOps.INSTANCE).getValue();
-            return "= " + (value.isJsonPrimitive() ? value.getAsString() : value.toString());
-        });
-        return Component.literal(label + " " + comparison);
+        if (range.isPresent()) {
+            boolean durability = path.equals(List.of("remaining_percent"));
+            return range.get().describe(durability
+                    ? Component.translatable("screen.vuequests.criteria.durability_label") : Component.literal(label),
+                    durability ? "%" : "");
+        }
+        JsonElement value = expected.orElseThrow().convert(JsonOps.INSTANCE).getValue();
+        return Component.literal(label + " = " + (value.isJsonPrimitive() ? value.getAsString() : value.toString()));
     }
 }

@@ -86,7 +86,7 @@ export function describeCriterion(criterion?: Criterion): string {
   const type = criterionName(criterion.type)
   const value = criterion.value
   if (isGroup(type) && Array.isArray(value)) {
-    return `${criterionLabels[type]} (${value.length})`
+    return `${criterionLabels[type]} (${value.length ? describeCriterion(value[0] as Criterion) : 'Choose a condition'})`
   }
   if (type === 'data_component' && isValueRecord(value)) {
     const name = typeof value.component === 'string' && value.component ? value.component : 'Data component'
@@ -95,17 +95,18 @@ export function describeCriterion(criterion?: Criterion): string {
       if (value.fields.length === 1 && Array.isArray(check?.path)) {
         const field = check.path[0] === 'levels' && check.path.length === 2
           ? check.path[1] : check.path.join('.').replaceAll('_', ' ') || 'value'
-        const comparison = isValueRecord(check.range) ? rangeText(check.range, '')
+        const durability = value.component === 'minecraft:damage' && check.path[0] === 'remaining_percent'
+        const comparison = isValueRecord(check.range) ? rangeText(check.range, durability ? '%' : '', durability ? 'durability remaining' : field)
           : typeof check.equals === 'object' ? 'equals value' : '= ' + String(check.equals)
-        return name + ' · ' + field + ' ' + comparison
+        return isValueRecord(check.range) ? comparison : name + ' · ' + field + ' ' + comparison
       }
       return name + ' · ' + value.fields.length + ' field checks'
     }
     if (isValueRecord(value.remaining_percent)) {
-      return name + ' · ' + rangeText(value.remaining_percent, '% remaining')
+      return rangeText(value.remaining_percent, '%', 'durability remaining')
     }
     if (isValueRecord(value.range)) {
-      return name + ' · ' + rangeText(value.range, '')
+      return rangeText(value.range, '', name)
     }
     if (Object.hasOwn(value, 'equals')) {
       return name + ' · ' + (typeof value.equals === 'object' ? 'Equals value' : '= ' + String(value.equals))
@@ -113,20 +114,36 @@ export function describeCriterion(criterion?: Criterion): string {
     return name
   }
   if (type === 'durability' && isValueRecord(value)) {
-    return 'Durability · ' + rangeText(value, '% remaining')
+    return rangeText(value, '%', 'durability remaining')
   }
   return typeof value === 'string' && value ? value : criterionLabels[type] ?? type
 }
 
-export function rangeText(range: { min?: unknown; max?: unknown; min_inclusive?: unknown; max_inclusive?: unknown }, unit = '') {
-  const bounds = []
+export function rangeText(range: { min?: unknown; max?: unknown; min_inclusive?: unknown; max_inclusive?: unknown }, unit = '', subject = 'value') {
+  if (range.min !== undefined && range.max !== undefined) {
+    return `${range.min}${unit} ${range.min_inclusive === false ? '<' : '≤'} ${subject} ${range.max_inclusive === false ? '<' : '≤'} ${range.max}${unit}`
+  }
   if (range.min !== undefined) {
-    bounds.push(`${range.min_inclusive === false ? '>' : '≥'} ${range.min}`)
+    return `${subject} ${range.min_inclusive === false ? '>' : '≥'} ${range.min}${unit}`
   }
   if (range.max !== undefined) {
-    bounds.push(`${range.max_inclusive === false ? '<' : '≤'} ${range.max}`)
+    return `${subject} ${range.max_inclusive === false ? '<' : '≤'} ${range.max}${unit}`
   }
-  return bounds.length ? bounds.join(' ') + unit : 'Choose bounds'
+  return 'Choose bounds'
+}
+
+export interface CriterionFrame { label: string; itemId?: string }
+
+export function criterionFrames(criterion: Criterion, catalog?: Catalog): CriterionFrame[] {
+  const type = criterionName(criterion.type)
+  if (isGroup(type) && Array.isArray(criterion.value) && criterion.value.length) {
+    return (criterion.value as Criterion[]).flatMap(child => criterionFrames(child, catalog)
+      .map(frame => ({...frame, label: `${criterionLabels[type]} (${frame.label})`})))
+  }
+  const id = exactId(criterion)
+  const item = id ? catalog?.items.find(entry => entry.id === id) : undefined
+  const entity = id ? catalog?.entities.find(entry => entry.id === id) : undefined
+  return [{label: item?.name ?? entity?.name ?? describeCriterion(criterion), itemId: item?.id}]
 }
 
 export function criterionProblem(criterion: unknown, target: CriteriaTarget, depth = 1, profiles?: ComponentFieldCatalog): string | undefined {
