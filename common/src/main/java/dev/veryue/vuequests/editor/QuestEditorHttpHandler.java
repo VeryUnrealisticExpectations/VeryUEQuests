@@ -23,6 +23,7 @@ import java.util.concurrent.TimeoutException;
 
 import static dev.veryue.vuequests.editor.QuestEditorConstants.API;
 import static dev.veryue.vuequests.editor.QuestEditorConstants.ASSETS_FILE;
+import static dev.veryue.vuequests.editor.QuestEditorConstants.ASSETS_ITEM_MODELS;
 import static dev.veryue.vuequests.editor.QuestEditorConstants.ASSETS_LIST;
 import static dev.veryue.vuequests.editor.QuestEditorConstants.EDITOR;
 import static dev.veryue.vuequests.editor.QuestEditorConstants.EDITOR_COMPONENTS;
@@ -157,6 +158,15 @@ public class QuestEditorHttpHandler implements HttpHandler {
                 List<String> files = QuestEditorResources.list(parameter(exchange, "path")).get(3, TimeUnit.SECONDS);
                 assetCacheHeaders(exchange);
                 json(exchange, STATUS_OK, files, head);
+            }
+            case API + ASSETS_ITEM_MODELS -> {
+                byte[] archive = QuestEditorResources.itemModels().get(10, TimeUnit.SECONDS);
+                if (archive == null) {
+                    error(exchange, STATUS_NOT_FOUND, "An item model archive is unavailable.", head);
+                } else {
+                    assetCacheHeaders(exchange);
+                    send(exchange, STATUS_OK, archive, "application/zip", head);
+                }
             }
             default -> error(exchange, STATUS_NOT_FOUND, "Endpoint not found.", head);
         }

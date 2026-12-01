@@ -45,4 +45,5 @@ public class QuestEditorConstants {
     public static final String EDITOR_COMPONENT_VALIDATE = EDITOR_COMPONENTS + "validate";
     public static final String ASSETS_FILE = "/assets/file";
     public static final String ASSETS_LIST = "/assets/list";
+    public static final String ASSETS_ITEM_MODELS = "/assets/item-models";
 }

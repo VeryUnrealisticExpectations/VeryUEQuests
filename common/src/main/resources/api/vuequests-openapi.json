@@ -1281,6 +1281,17 @@
           "id"
         ]
       },
+      "NumericRange": {
+        "type": "object",
+        "description": "Supply at least one finite bound. Both boundaries are inclusive by default.",
+        "properties": {
+          "min": {"type": "number"},
+          "max": {"type": "number"},
+          "min_inclusive": {"type": "boolean", "default": true},
+          "max_inclusive": {"type": "boolean", "default": true}
+        },
+        "anyOf": [{"required": ["min"]}, {"required": ["max"]}]
+      },
       "Criterion": {
         "type": "object",
         "required": [
@@ -1309,7 +1320,7 @@
               },
               {
                 "type": "object",
-                "description": "For durability, supply min or max remaining percentage. min_inclusive and max_inclusive default to true.",
+                "description": "Compatibility form for older durability criteria. Use the damage component with remaining_percent for new criteria.",
                 "properties": {
                   "min": {
                     "type": "number",
@@ -1343,12 +1354,19 @@
               },
               {
                 "type": "object",
-                "description": "Omit equals to check presence. The registered component codec controls the equals value.",
+                "description": "Uses the registered codec for equals. Select at most one of equals, range, or remaining_percent. Omit all three for presence.",
                 "properties": {
                   "component": {
                     "type": "string"
                   },
-                  "equals": {}
+                  "equals": {},
+                  "range": {
+                    "$ref": "#/components/schemas/NumericRange"
+                  },
+                  "remaining_percent": {
+                    "allOf": [{"$ref": "#/components/schemas/NumericRange"}],
+                    "description": "For minecraft:damage only. Bounds are remaining durability between 0 and 100 percent."
+                  }
                 },
                 "required": [
                   "component"

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" shape-rendering="crispEdges">
+  <style>
+    rect { fill: #858585; animation: shade 1.2s linear infinite; }
+    @keyframes shade {
+      0%, 100% { fill: #d0d0d0; }
+      66.667%, 83.333% { fill: #555; }
+    }
+  </style>
+  <rect x="0" y="0" width="3" height="3" style="animation-delay:-1200ms"/>
+  <rect x="4" y="0" width="3" height="3" style="animation-delay:-1100ms"/>
+  <rect x="8" y="0" width="3" height="3" style="animation-delay:-1000ms"/>
+  <rect x="12" y="0" width="3" height="3" style="animation-delay:-900ms"/>
+  <rect x="12" y="4" width="3" height="3" style="animation-delay:-800ms"/>
+  <rect x="12" y="8" width="3" height="3" style="animation-delay:-700ms"/>
+  <rect x="12" y="12" width="3" height="3" style="animation-delay:-600ms"/>
+  <rect x="8" y="12" width="3" height="3" style="animation-delay:-500ms"/>
+  <rect x="4" y="12" width="3" height="3" style="animation-delay:-400ms"/>
+  <rect x="0" y="12" width="3" height="3" style="animation-delay:-300ms"/>
+  <rect x="0" y="8" width="3" height="3" style="animation-delay:-200ms"/>
+  <rect x="0" y="4" width="3" height="3" style="animation-delay:-100ms"/>
+</svg>
