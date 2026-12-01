@@ -16,12 +16,13 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.UUID;
 
-public class ObjectiveCollectItem extends CountedQuestObjective<ItemStack> {
+public class ObjectiveCollectItem extends CountedQuestObjective<ItemStackTemplate> {
     public static final MapCodec<ObjectiveCollectItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("objective_id").forGetter(ObjectiveCollectItem::getObjectiveId),
             Criteria.codec(CriteriaTarget.ITEM).fieldOf("criteria").forGetter(ObjectiveCollectItem::getCriteria),
@@ -39,7 +40,7 @@ public class ObjectiveCollectItem extends CountedQuestObjective<ItemStack> {
     }
 
     public ObjectiveCollectItem(UUID objectiveId, Criteria<ItemStack> criteria, int count) {
-        super(objectiveId, exactItemStack(criteria), count);
+        super(objectiveId, exactItemTemplate(criteria, Items.CHEST), count);
         this.criteria = criteria;
     }
 
@@ -54,12 +55,12 @@ public class ObjectiveCollectItem extends CountedQuestObjective<ItemStack> {
     }
 
     public ItemStack getStack() {
-        return getValue().copy();
+        return getValue().create();
     }
 
     @Override
     public ItemStack getIconStack() {
-        return getValue().isEmpty() ? new ItemStack(Items.CHEST) : getValue().copy();
+        return getValue().create();
     }
 
     @Override
@@ -73,7 +74,7 @@ public class ObjectiveCollectItem extends CountedQuestObjective<ItemStack> {
     }
 
     @Override
-    public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ItemStack, Integer> progress, ObjectiveContext context) {
+    public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ItemStackTemplate, Integer> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
         if (player == null) {
             return;

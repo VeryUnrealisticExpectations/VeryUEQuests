@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.storage.LevelResource;
@@ -182,7 +183,7 @@ public class QuestEditorStorage {
     }
 
     private void writePackMetadata() throws IOException {
-        var format = SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA);
+        PackFormat format = SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA);
         JsonArray version = new JsonArray();
         version.add(format.major());
         version.add(format.minor());

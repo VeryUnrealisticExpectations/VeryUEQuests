@@ -66,4 +66,3 @@ function componentDetails(value: Partial<ComponentCondition>, profiles?: Compone
     return <ValueSummary value={value.equals} />
   }
 }
-

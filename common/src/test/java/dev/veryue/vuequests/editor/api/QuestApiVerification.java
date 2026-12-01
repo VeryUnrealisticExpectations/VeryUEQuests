@@ -134,7 +134,7 @@ public class QuestApiVerification {
                 quests += section.questList().size();
             }
         }
-        check(sections == 3 && quests == 44, "Bundled definitions decode before item components are bound");
+        check(sections == 3 && quests == 58, "Bundled definitions decode before item components are bound");
     }
 
     private static void verifyModels(Gson json, RegistryOps<JsonElement> ops) throws Exception {
@@ -147,7 +147,7 @@ public class QuestApiVerification {
                  "description":["Collect ",{"text":"logs","italic":true}],"tooltip":"Plain tooltip",
                  "objectives":[{"type":"vuequests:collect_item","count":5,"criteria":{"type":"and","value":[
                      {"type":"exact","value":"minecraft:oak_log"},
-                     {"type":"data_component","value":{"component":"minecraft:custom_name","equals":"{\\"text\\":\\"Quest log\\"}"}}
+                     {"type":"data_component","value":{"component":"minecraft:custom_name","equals":{"text":"Quest log"}}}
                  ]}},
                      {"type":"test:custom","custom_value":42}],
                  "rewards":[{"type":"vuequests:experience","experience":10}]} 

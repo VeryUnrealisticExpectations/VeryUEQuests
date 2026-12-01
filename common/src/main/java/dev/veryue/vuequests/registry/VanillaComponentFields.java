@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -55,7 +56,7 @@ public class VanillaComponentFields {
         ComponentFields.register(ComponentField.of(DataComponents.CUSTOM_MODEL_DATA, List.of("strings"),
                 "Model strings", ComponentFieldType.value(Codec.STRING.listOf()), List.of(""), CustomModelData::strings));
         ComponentFields.register(ComponentField.of(DataComponents.CUSTOM_MODEL_DATA, List.of("colors"),
-                "Model colors", ComponentFieldType.value(Codec.INT.listOf()), List.of(0), CustomModelData::colors));
+                "Model colors", ComponentFieldType.value(ExtraCodecs.RGB_COLOR_CODEC.listOf()), List.of(0), CustomModelData::colors));
         ComponentFields.register(ComponentField.of(DataComponents.CUSTOM_MODEL_DATA, List.of(),
                 "First model number", ComponentFieldType.number(Codec.FLOAT), 0F, value -> value.getFloat(0))
                 .forExistingChecks());
