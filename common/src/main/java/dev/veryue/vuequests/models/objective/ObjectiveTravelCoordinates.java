@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.vuequests.models.ObjectiveContext;
 import dev.veryue.vuequests.models.QuestObjectiveProgress;
 import dev.veryue.vuequests.models.User;
+import dev.veryue.vuequests.models.criteria.Criteria;
+import dev.veryue.vuequests.models.criteria.CriteriaTarget;
 import dev.veryue.vuequests.registry.QuestObjectiveTypes;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
@@ -18,19 +20,28 @@ import java.util.UUID;
 public class ObjectiveTravelCoordinates extends BooleanQuestObjective<ObjectiveArea> {
     public static final MapCodec<ObjectiveTravelCoordinates> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("objective_id").forGetter(ObjectiveTravelCoordinates::getObjectiveId),
-            Identifier.CODEC.fieldOf("dimension").forGetter(ObjectiveTravelCoordinates::getDimension),
+            Criteria.codec(CriteriaTarget.DIMENSION).fieldOf("criteria").forGetter(ObjectiveTravelCoordinates::getCriteria),
             ObjectiveArea.CODEC.forGetter(ObjectiveTravelCoordinates::getValue)
     ).apply(instance, ObjectiveTravelCoordinates::new));
 
-    private final Identifier dimension;
+    private final Criteria<Identifier> criteria;
 
     public ObjectiveTravelCoordinates(UUID objectiveId, Identifier dimension, ObjectiveArea area) {
+        this(objectiveId, Criteria.exact(CriteriaTarget.DIMENSION, dimension), area);
+    }
+
+    public ObjectiveTravelCoordinates(UUID objectiveId, Criteria<Identifier> criteria, ObjectiveArea area) {
         super(objectiveId, area);
-        this.dimension = dimension;
+        this.criteria = criteria;
+    }
+
+    @Override
+    public Criteria<Identifier> getCriteria() {
+        return criteria;
     }
 
     public Identifier getDimension() {
-        return dimension;
+        return criteria.exactId();
     }
 
     @Override
@@ -41,14 +52,14 @@ public class ObjectiveTravelCoordinates extends BooleanQuestObjective<ObjectiveA
     @Override
     public Component getActionText() {
         ObjectiveArea area = getValue();
-        return Component.translatable("screen.vuequests.objective.coordinates", dimension.toString(),
+        return Component.translatable("screen.vuequests.objective.coordinates", criteria.description(),
                 area.minX(), area.minY(), area.minZ(), area.maxX(), area.maxY(), area.maxZ());
     }
 
     @Override
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ObjectiveArea, Boolean> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
-        if (player != null && dimension.equals(context.getLevel().dimension().identifier()) && getValue().contains(player.blockPosition())) {
+        if (player != null && criteria.meetsCriteria(context.getLevel().dimension().identifier()) && getValue().contains(player.blockPosition())) {
             progress.setCurrentProgress(true);
         }
     }

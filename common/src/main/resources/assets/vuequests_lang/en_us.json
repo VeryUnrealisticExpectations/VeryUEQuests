@@ -82,7 +82,7 @@
     },
     "2797d0db-1023-57c2-b6b4-919260476691": {
       "title": {
-        "text": "Stone mining",
+        "text": "Cobblestone Collection",
         "color": "#83c97a",
         "bold": true
       },
@@ -92,14 +92,14 @@
         "color": "gray",
         "extra": [
           {
-            "text": "Mine "
+            "text": "Gather "
           },
           {
             "text": "128",
             "color": "aqua"
           },
           {
-            "text": " stone blocks. This uses your existing stone-mining statistic, so earlier mining counts. Cobblestone and deepslate have separate statistics."
+            "text": " blocks total. Cobblestone and Cobbled Deepslate both count. Open the quest book with the blocks in your inventory to record your progress."
           }
         ]
       }

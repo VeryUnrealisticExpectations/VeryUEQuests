@@ -2014,6 +2014,37 @@ input::placeholder, textarea::placeholder {
     padding-top: 6px;
 }
 
+.criteria-node {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.criteria-children {
+    display: grid;
+    gap: 8px;
+    padding: 0 0 0 4px;
+    margin: 0;
+    list-style: none;
+}
+
+.criteria-children fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--panel-border, #777);
+}
+
+.criteria-children fieldset > button {
+    margin-top: 6px;
+}
+
+.criteria-range {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+    gap: 8px;
+}
+
 .wizard-add {
     align-self: flex-start;
 }

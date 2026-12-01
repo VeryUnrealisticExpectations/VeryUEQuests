@@ -54,13 +54,15 @@ export interface ComponentPreviewResponse {
   warnings: string[]
 }
 export interface ItemStack { id: string; count?: number; components?: Record<string, unknown> }
+export interface Criterion { type: string; value: unknown }
+export type CriteriaTarget = 'item' | 'entity' | 'biome' | 'structure' | 'advancement' | 'dimension' | 'statistic'
 export interface Task {
   type: string
   objective_id?: string
   reward_id?: string
   icon?: string
   item?: ItemStack
-  entity?: string
+  criteria?: Criterion
   advancement?: string
   count?: number
   experience?: number
@@ -69,11 +71,7 @@ export interface Task {
   command?: string
   attribute?: string
   amount?: number
-  dimension?: string
-  biome?: string
-  structure?: string
   stat_type?: string
-  statistic?: string
   min_x?: number
   min_y?: number
   min_z?: number
@@ -94,6 +92,7 @@ export interface Quest {
 }
 export interface Section {
   section_id: string
+  data_version?: number
   name: ChatComponent
   icon: string
   disabled: boolean
@@ -116,6 +115,7 @@ export interface Catalog {
   biomes?: string[]
   structures?: string[]
   statisticTypes?: { id: string; name: string; values: string[] }[]
+  criteria?: { components: Record<string, boolean>; tags: Partial<Record<CriteriaTarget | 'enchantment', string[]>> }
   objectiveTypes: TypeEntry[]
   rewardTypes: TypeEntry[]
 }

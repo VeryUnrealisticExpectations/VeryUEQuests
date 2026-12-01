@@ -1,6 +1,7 @@
 import type { Catalog, Task } from '../types.ts'
 import { integerInput, taskInputId } from '../lib/questWizard.ts'
 import type { InputDrafts } from '../lib/questWizard.ts'
+import { exactCriterion, exactId } from '../lib/criteria.ts'
 
 export function TravelCoordinatesEditor({ task, rowKey, catalog, inputs, onInput, onChange }:
   { task: Task; rowKey: string; catalog: Catalog; inputs: InputDrafts;
@@ -8,8 +9,8 @@ export function TravelCoordinatesEditor({ task, rowKey, catalog, inputs, onInput
   const dimensionId = taskInputId(rowKey, 'dimensions')
   return <>
     <label className="field">Dimension
-      <input data-panel-focus type="text" list={dimensionId} value={task.dimension ?? ''}
-        onChange={event => onChange({ ...task, dimension: event.target.value })} />
+      <input data-panel-focus type="text" list={dimensionId} value={exactId(task.criteria) ?? ''}
+        onChange={event => onChange({ ...task, criteria: exactCriterion(event.target.value) })} />
       <datalist id={dimensionId}>{catalog.dimensions?.map(id => <option key={id} value={id} />)}</datalist>
     </label>
     <p className="muted">Both corners are inclusive block coordinates. Set matching corners to require one block.</p>

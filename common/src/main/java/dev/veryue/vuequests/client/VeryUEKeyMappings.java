@@ -33,6 +33,11 @@ public class VeryUEKeyMappings {
         while (OPEN_QUEST_MENU.consumeClick()) {
             QuestView view = ClientQuestData.getQuestView();
             if (client.player != null && client.gui.screen() == null && view != null) {
+                if (!ClientQuestData.isQuestBookAvailable()) {
+                    client.player.sendOverlayMessage(Component.translatableWithFallback("screen.vuequests.quest_book_unavailable",
+                            "The quest book is unavailable. An administrator can fix the sections and reload quests."));
+                    continue;
+                }
                 QuestMenuNavigation navigation = new QuestMenuNavigation(menuKeys, List.of(
                         new QuestMenuPage(Component.translatable("screen.vuequests.quests"), menu -> view == QuestView.LIST
                                 ? new LinearQuestScreen(questActions, menu)

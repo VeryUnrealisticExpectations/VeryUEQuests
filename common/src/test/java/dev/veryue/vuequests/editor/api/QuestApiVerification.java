@@ -51,6 +51,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.data.registries.VanillaRegistries;
@@ -99,6 +100,7 @@ public class QuestApiVerification {
         QuestApiTextProgressObjective.init();
         VeryUERegistries.QUEST_OBJECTIVE_TYPES.freeze();
         VeryUERegistries.REWARD_TYPES.freeze();
+        VeryUERegistries.CRITERIA_TYPES.freeze();
         verifyBundledDefinitionsBeforeComponents(registries.createSerializationContext(JsonOps.INSTANCE));
         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries).forEach(DataComponentInitializers.PendingComponents::apply);
         if (arguments.length == 1 && arguments[0].equals("--objective-presentation")) {
@@ -144,8 +146,10 @@ public class QuestApiVerification {
                 {"sectionId":"%s","questId":"%s","position":{"x":-80,"y":25},
                  "title":{"text":"Gather wood","color":"gold","bold":true,"extra":[{"translate":"test.title","fallback":"!"}]},
                  "description":["Collect ",{"text":"logs","italic":true}],"tooltip":"Plain tooltip",
-                 "objectives":[{"type":"vuequests:collect_item","item":{"id":"minecraft:oak_log","count":5,
-                     "components":{"minecraft:custom_name":{"text":"Quest log"}}}},
+                 "objectives":[{"type":"vuequests:collect_item","count":5,"criteria":{"type":"and","value":[
+                     {"type":"exact","value":"minecraft:oak_log"},
+                     {"type":"data_component","value":{"component":"minecraft:custom_name","equals":"{\\"text\\":\\"Quest log\\"}"}}
+                 ]}},
                      {"type":"test:custom","custom_value":42}],
                  "rewards":[{"type":"vuequests:experience","experience":10}]} 
                 """.formatted(sectionId, firstId);
@@ -153,10 +157,12 @@ public class QuestApiVerification {
         check(request.objectives().size() == 2, "Registered objective dispatch");
         check(request.title().getStyle().isBold(), "Native styled title");
         check(request.description().getString().equals("Collect logs"), "Native component array");
-        ObjectiveCollectItem legacyCollect = (ObjectiveCollectItem) request.objectives().getFirst();
-        check(legacyCollect.getCount() == 5 && legacyCollect.getIconStack().getCount() == 1,
-                "Legacy item count becomes the objective target while its icon remains a single item");
-        check(request.objectives().get(0).getIconStack().getHoverName().getString().equals("Quest log"), "Native item component preserved");
+        ObjectiveCollectItem namedCollect = (ObjectiveCollectItem) request.objectives().getFirst();
+        check(namedCollect.getCount() == 5 && namedCollect.getIconStack().getCount() == 1,
+                "An item objective has a quantity and a single display icon");
+        ItemStack namedLog = new ItemStack(Items.OAK_LOG);
+        namedLog.set(DataComponents.CUSTOM_NAME, Component.literal("Quest log"));
+        check(namedCollect.getCriteria().meetsCriteria(namedLog), "Native item component value decoded");
         check(request.objectives().get(1).getValue().equals(42), "Custom codec fields preserved");
         check(request.objectives().get(0).getObjectiveId() != null && request.rewards().get(0).getRewardId() != null, "Generated child UUIDs");
         QuestApiDocument document = new QuestApiDocument(List.of(), ops, ignored -> false);
@@ -165,7 +171,7 @@ public class QuestApiVerification {
         check(first.questId().equals(firstId) && first.position().x() == -80, "Quest creation result and position");
         expect(QuestApiException.class, () -> QuestApiService.createQuest(document, request), "Duplicate creation rejected");
         CreateQuestRequest second = json.fromJson("""
-                {"sectionId":"%s","questId":"%s","dependencies":["%s"],"objectives":[{"type":"vuequests:entity","entity":"minecraft:zombie","count":150}],
+                {"sectionId":"%s","questId":"%s","dependencies":["%s"],"objectives":[{"type":"vuequests:entity","criteria":{"type":"exact","value":"minecraft:zombie"},"count":150}],
                  "rewards":[{"type":"vuequests:item","item":{"id":"minecraft:diamond"}}]}
                 """.formatted(sectionId, secondId, firstId), CreateQuestRequest.class);
         QuestApiService.createQuest(document, second);
@@ -192,8 +198,8 @@ public class QuestApiVerification {
         document.update(other);
         verifyProgression(old, other);
         expect(JsonParseException.class, () -> json.fromJson(body.replace("minecraft:oak_log", "test:absent"), CreateQuestRequest.class), "Missing registry entry rejected");
-        expect(JsonParseException.class, () -> json.fromJson(body.replace("\"count\":5", "\"count\":0"), CreateQuestRequest.class), "Invalid stack count is not defaulted to one");
-        expect(JsonParseException.class, () -> json.fromJson(body.replace("\"count\":5", "\"count\":1.5"), CreateQuestRequest.class), "Fractional stack count rejected");
+        expect(JsonParseException.class, () -> json.fromJson(body.replace("\"count\":5", "\"count\":0"), CreateQuestRequest.class), "Invalid objective count rejected");
+        expect(JsonParseException.class, () -> json.fromJson(body.replace("\"count\":5", "\"count\":1.5"), CreateQuestRequest.class), "Fractional objective count rejected");
         expect(JsonParseException.class, () -> json.fromJson(body.replace("\"x\":-80", "\"x\":1.5"), CreateQuestRequest.class), "Fractional position rejected");
         expect(JsonParseException.class, () -> json.fromJson("{\"questId\":\"1-1-1-1-1\"}", ModifyQuestTextRequest.class), "Noncanonical UUID rejected");
         expect(JsonParseException.class, () -> json.fromJson("{\"mode\":\"typo\"}", ModifyQuestObjectivesRequest.class), "Invalid list mode rejected");
@@ -229,19 +235,19 @@ public class QuestApiVerification {
 
     private static void verifyObjectiveCounts(Gson json, RegistryOps<JsonElement> ops) {
         ObjectiveCollectItem collect = (ObjectiveCollectItem) json.fromJson("""
-                {"type":"vuequests:collect_item","count":128,"item":{"id":"minecraft:oak_log","count":4}}
+                {"type":"vuequests:collect_item","count":128,"criteria":{"type":"exact","value":"minecraft:oak_log"}}
                 """, QuestObjective.class);
         check(collect.getCount() == 128 && collect.getStack().getCount() == 1,
-                "An explicit Collect Item count overrides the legacy stack count");
+                "Collect Item stores the quantity separately from its icon");
         JsonObject saved = QuestObjective.CODEC.encodeStart(ops, collect).getOrThrow().getAsJsonObject();
-        check(saved.get("count").getAsInt() == 128 && !saved.getAsJsonObject("item").has("count"),
-                "Collect Item serializes its target separately from the stack");
-        ObjectiveSlayEntity legacySlay = (ObjectiveSlayEntity) json.fromJson("""
-                {"type":"vuequests:entity","entity":"minecraft:zombie"}
+        check(saved.get("count").getAsInt() == 128 && saved.getAsJsonObject("criteria").get("value").getAsString().equals("minecraft:oak_log"),
+                "Collect Item serializes its quantity separately from its criterion");
+        ObjectiveSlayEntity exactSlay = (ObjectiveSlayEntity) json.fromJson("""
+                {"type":"vuequests:entity","criteria":{"type":"exact","value":"minecraft:zombie"}}
                 """, QuestObjective.class);
-        check(legacySlay.getCount() == 1, "A legacy Slay Entity objective defaults to one kill");
+        check(exactSlay.getCount() == 1, "Slay Entity defaults to one kill");
         ObjectiveSlayEntity slay = (ObjectiveSlayEntity) json.fromJson("""
-                {"type":"vuequests:entity","entity":"minecraft:armor_stand","count":130}
+                {"type":"vuequests:entity","criteria":{"type":"exact","value":"minecraft:armor_stand"},"count":130}
                 """, QuestObjective.class);
         JsonObject savedSlay = QuestObjective.CODEC.encodeStart(ops, slay).getOrThrow().getAsJsonObject();
         check(savedSlay.get("count").getAsInt() == 130 && ((ObjectiveSlayEntity)
@@ -269,7 +275,7 @@ public class QuestApiVerification {
         doReturn(EntityTypes.ARMOR_STAND).when(killedEntity).getType();
         var death = ObjectiveContext.createContext(null)
                 .withParameter(ObjectiveContext.ENTITY, killedEntity).build();
-        check(player.incrementObjectiveProgress(legacySlay, death).getCurrentProgress() == null,
+        check(player.incrementObjectiveProgress(exactSlay, death).getCurrentProgress() == null,
                 "A death of another entity type gives no slay progress");
         for (int i = 0; i < 129; i++) {
             data.handleQuestTriggerChanges(player, QuestObjectiveTypes.ENTITY, death);
@@ -285,18 +291,18 @@ public class QuestApiVerification {
 
     private static void verifyAdvancementObjective(Gson json, RegistryOps<JsonElement> ops) {
         ObjectiveGetAdvancement objective = (ObjectiveGetAdvancement) json.fromJson("""
-                {"type":"vuequests:advancement","advancement":"minecraft:story/mine_stone"}
+                {"type":"vuequests:advancement","criteria":{"type":"exact","value":"minecraft:story/mine_stone"}}
                 """, QuestObjective.class);
         Identifier target = Identifier.parse("minecraft:story/mine_stone");
         var definition = QuestObjective.CODEC.encodeStart(ops, objective).getOrThrow();
         check(QuestObjective.CODEC.parse(ops, definition).getOrThrow() instanceof ObjectiveGetAdvancement restored
                         && restored.getValue().equals(target) && restored.getObjectiveId().equals(objective.getObjectiveId()),
                 "Advancement objectives round-trip their target ID and generated objective UUID");
-        check(QuestObjectiveTypes.ADVANCEMENT.schema().required.contains("advancement"),
-                "Authoring discovery exposes the advancement field");
+        check(QuestObjectiveTypes.ADVANCEMENT.schema().required.contains("criteria"),
+                "Authoring discovery exposes advancement criteria");
         check(objective.getActionText().getContents() instanceof TranslatableContents action
                         && action.getKey().equals("screen.vuequests.objective.advancement")
-                        && action.getArgs()[0].equals(target.toString()),
+                        && action.getArgs()[0] instanceof Component label && label.getString().equals(target.toString()),
                 "The advancement tooltip names the configured target");
 
         Quest quest = new Quest(new QuestPosition(0, 0), new QuestDisplay("Advancement", "", "", Items.BOOK, ""),

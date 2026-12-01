@@ -46,7 +46,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.storage.LevelResource;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -185,12 +184,12 @@ public class QuestApiService {
                     return describe(id, type.codec(), type.schema());
                 }).toList();
                 case CHECK_REGISTRIES -> response = List.of(
-                        new RegistryDescription("minecraft:item", BuiltInRegistries.ITEM.size(), List.of("section.icon", "quest.display.icon", "vuequests:collect_item.item", "vuequests:item.item")),
-                        new RegistryDescription("minecraft:entity_type", BuiltInRegistries.ENTITY_TYPE.size(), List.of("vuequests:entity.entity")),
-                        new RegistryDescription("minecraft:data_component_type", BuiltInRegistries.DATA_COMPONENT_TYPE.size(), List.of("item.components")));
+                        new RegistryDescription("minecraft:item", BuiltInRegistries.ITEM.size(), List.of("section.icon", "quest.display.icon", "vuequests:collect_item.criteria", "vuequests:submit_item.criteria", "vuequests:item.item")),
+                        new RegistryDescription("minecraft:entity_type", BuiltInRegistries.ENTITY_TYPE.size(), List.of("vuequests:entity.criteria")),
+                        new RegistryDescription("minecraft:data_component_type", BuiltInRegistries.DATA_COMPONENT_TYPE.size(), List.of("criteria.value.component", "vuequests:item.item.components")));
                 case SEARCH -> response = search(parameters);
                 case CHECK_SECTIONS, CHECK_QUEST, CHECK_QUEST_POSITION -> {
-                    Document stored = new QuestEditorStorage(server.getWorldPath(LevelResource.DATAPACK_DIR)).read(server.getResourceManager());
+                    Document stored = QuestEditorStorage.forServer(server).read(server.getResourceManager());
                     QuestApiDocument document = new QuestApiDocument(stored.sections(), server.registryAccess().createSerializationContext(JsonOps.INSTANCE), PlatformHelper.INSTANCE::isModLoaded);
                     if (path.equals(CHECK_SECTIONS)) {
                         response = new SectionsResponse(document.sections(), stored.revision());

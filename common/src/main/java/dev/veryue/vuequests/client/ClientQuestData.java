@@ -2,6 +2,8 @@ package dev.veryue.vuequests.client;
 
 import com.google.common.collect.ImmutableMap;
 import dev.veryue.vuequests.client.lang.ClientQuestLanguages;
+import dev.veryue.vuequests.client.screens.QuestDetailsScreen;
+import dev.veryue.vuequests.client.screens.QuestMenuScreen;
 import dev.veryue.vuequests.config.QuestView;
 import dev.veryue.vuequests.data.quest.QuestData;
 import dev.veryue.vuequests.data.quest.QuestReloadDelegate;
@@ -30,6 +32,7 @@ public class ClientQuestData {
     private static boolean debugEnabled;
     private static boolean dataReady;
     private static boolean dataUnavailable;
+    private static boolean questBookAvailable = true;
     private static Component dataError = Component.empty();
 
     public static boolean isDataReady() {
@@ -38,6 +41,22 @@ public class ClientQuestData {
 
     public static Component getDataError() {
         return dataError;
+    }
+
+    public static boolean isQuestBookAvailable() {
+        return questBookAvailable;
+    }
+
+    public static void setQuestBookAvailable(boolean available) {
+        questBookAvailable = available;
+        if (!available) {
+            syncedData = QuestData.EMPTY;
+            translatedData = QuestData.EMPTY;
+            Minecraft client = Minecraft.getInstance();
+            if (client != null && (client.screen instanceof QuestMenuScreen || client.screen instanceof QuestDetailsScreen)) {
+                client.setScreen(null);
+            }
+        }
     }
 
     public static void setDataStatus(boolean ready, Component message) {
@@ -72,7 +91,7 @@ public class ClientQuestData {
     }
 
     public static void update(List<Section> sections, PlayerUser playerUser) {
-        if (dataUnavailable) {
+        if (dataUnavailable || !questBookAvailable) {
             return;
         }
 
@@ -182,6 +201,7 @@ public class ClientQuestData {
         questView = null;
         dataReady = false;
         dataUnavailable = false;
+        questBookAvailable = true;
         dataError = Component.empty();
     }
 }

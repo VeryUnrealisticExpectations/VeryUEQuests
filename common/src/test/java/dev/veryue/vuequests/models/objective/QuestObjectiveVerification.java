@@ -32,14 +32,14 @@ public class QuestObjectiveVerification {
     public static int verify(Gson json, RegistryOps<JsonElement> ops) {
         checks = 0;
         List<String> definitions = List.of(
-                "{\"type\":\"vuequests:submit_item\",\"item\":{\"id\":\"minecraft:stone\"},\"count\":128}",
+                "{\"type\":\"vuequests:submit_item\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:stone\"},\"count\":128}",
                 "{\"type\":\"vuequests:experience_levels\",\"levels\":30}",
-                "{\"type\":\"vuequests:travel_dimension\",\"dimension\":\"minecraft:the_nether\"}",
-                "{\"type\":\"vuequests:travel_biome\",\"biome\":\"minecraft:plains\"}",
-                "{\"type\":\"vuequests:travel_structure\",\"structure\":\"minecraft:stronghold\"}",
-                "{\"type\":\"vuequests:travel_coordinates\",\"dimension\":\"minecraft:overworld\",\"min_x\":-5,\"min_y\":0,\"min_z\":-5,\"max_x\":5,\"max_y\":80,\"max_z\":5}",
-                "{\"type\":\"vuequests:statistic\",\"stat_type\":\"minecraft:custom\",\"statistic\":\"minecraft:jump\",\"count\":100}",
-                "{\"type\":\"vuequests:statistic\",\"stat_type\":\"minecraft:mined\",\"statistic\":\"minecraft:stone\",\"count\":50}",
+                "{\"type\":\"vuequests:travel_dimension\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:the_nether\"}}",
+                "{\"type\":\"vuequests:travel_biome\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:plains\"}}",
+                "{\"type\":\"vuequests:travel_structure\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:stronghold\"}}",
+                "{\"type\":\"vuequests:travel_coordinates\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:overworld\"},\"min_x\":-5,\"min_y\":0,\"min_z\":-5,\"max_x\":5,\"max_y\":80,\"max_z\":5}",
+                "{\"type\":\"vuequests:statistic\",\"stat_type\":\"minecraft:custom\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:jump\"},\"count\":100}",
+                "{\"type\":\"vuequests:statistic\",\"stat_type\":\"minecraft:mined\",\"criteria\":{\"type\":\"exact\",\"value\":\"minecraft:stone\"},\"count\":50}",
                 "{\"type\":\"vuequests:acknowledgement\"}");
         for (String definition : definitions) {
             QuestObjective<?, ?> objective = json.fromJson(definition, QuestObjective.class);
@@ -66,7 +66,7 @@ public class QuestObjectiveVerification {
         check(QuestObjective.CODEC.parse(ops, invalid).error().isPresent(), "Reversed coordinate bounds are rejected");
         invalid = json.fromJson(definitions.get(6), JsonObject.class);
         invalid.addProperty("objective_id", UUID.randomUUID().toString());
-        invalid.addProperty("statistic", "minecraft:missing_statistic");
+        invalid.getAsJsonObject("criteria").addProperty("value", "minecraft:missing_statistic");
         check(QuestObjective.CODEC.parse(ops, invalid).error().isPresent(), "Unknown statistics are rejected");
         verifyBounds();
         verifyAcknowledgement();

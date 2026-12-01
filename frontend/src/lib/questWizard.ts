@@ -4,6 +4,7 @@ import { dependencyProblem } from './quests.ts'
 import { isAttributeAmount, MAX_OBJECTIVE_COUNT, objectiveCount, taskEditorId, taskProblem } from './taskEditor.ts'
 import type { TaskKind } from './taskEditor.ts'
 import { isRegistryId } from './registryPicker.ts'
+import { parseCriteriaJson } from './criteria.ts'
 
 export const questStages = [
   { id: 'details', label: 'Details' },
@@ -164,7 +165,13 @@ export function questIssues(draft: Quest, rows: TaskRows, inputs: InputDrafts, s
           issues.push({ stage, target, taskKey: key, message: label + (field === 'components' ? 'Item components' : 'Custom fields') + ' must be a JSON object.' })
         }
       }
-      const problem = taskProblem(task)
+      const criteriaPrefix = taskInputId(key, 'criteria-')
+      for (const [target, raw] of Object.entries(inputs)) {
+        if (target.startsWith(criteriaPrefix) && target.endsWith('-value') && !parseCriteriaJson(raw)) {
+          issues.push({ stage, target, taskKey: key, message: label + 'Enter a valid criteria JSON value.' })
+        }
+      }
+      const problem = taskProblem(task, kind)
       if (problem && !invalidQuantity) {
         issues.push({ stage, target: taskInputId(key, 'target'), taskKey: key, message: label + problem })
       }

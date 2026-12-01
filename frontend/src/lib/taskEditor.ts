@@ -1,6 +1,7 @@
 import type { Task, TypeEntry } from '../types.ts'
 import { newTask } from './quests.ts'
 import { isRegistryId } from './registryPicker.ts'
+import { criteriaTarget, criterionProblem, exactId } from './criteria.ts'
 
 export type TaskKind = 'objective' | 'reward'
 export const MAX_OBJECTIVE_COUNT = 2_147_483_647
@@ -12,7 +13,7 @@ export function defaultTaskType(kind: TaskKind, types: TypeEntry[]): string | un
 
 export function taskDisplayIcon(kind: TaskKind, task: Task): string {
   if (task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item') {
-    return task.item?.id || 'minecraft:cobblestone'
+    return exactId(task.criteria) || (task.type === 'vuequests:submit_item' ? 'minecraft:hopper' : 'minecraft:chest')
   }
   if (task.type === 'vuequests:entity') {
     return 'minecraft:iron_sword'
@@ -56,7 +57,7 @@ export function taskEditorId(kind: TaskKind, task: Task, index: number): string 
 
 export function objectiveCount(task: Task): number | undefined {
   if (task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item') {
-    return task.count ?? task.item?.count ?? 1
+    return task.count ?? 1
   }
   if (task.type === 'vuequests:entity' || task.type === 'vuequests:statistic') {
     return task.count ?? 1
@@ -71,8 +72,15 @@ export function isAttributeAmount(amount: unknown): amount is number {
   return typeof amount === 'number' && Number.isFinite(amount) && amount > 0
 }
 
-export function taskProblem(task: Task): string | undefined {
-  if (task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item' || task.type === 'vuequests:item') {
+export function taskProblem(task: Task, kind: TaskKind = task.reward_id ? 'reward' : 'objective'): string | undefined {
+  const criteriaDomain = kind === 'objective' ? criteriaTarget(task.type) : undefined
+  if (criteriaDomain) {
+    const problem = criterionProblem(task.criteria, criteriaDomain)
+    if (problem) {
+      return problem
+    }
+  }
+  if (task.type === 'vuequests:item') {
     if (!task.item || !isRegistryId(task.item.id)) {
       return 'Choose an item.'
     }
@@ -82,9 +90,7 @@ export function taskProblem(task: Task): string | undefined {
     }
   } else if (task.type === 'vuequests:experience' && (!Number.isInteger(task.experience) || task.experience! < 0)) {
     return 'Experience must be a nonnegative integer.'
-  } else if (task.type === 'vuequests:entity' && (!task.entity || !isRegistryId(task.entity))) {
-    return 'Choose an entity.'
-  } else if (task.type === 'vuequests:advancement') {
+  } else if (task.type === 'vuequests:advancement' && kind === 'reward') {
     const id = task.advancement
     if (typeof id !== 'string' || !isAdvancementId(id)) {
       return 'Enter a valid advancement ID, such as minecraft:story/mine_stone.'
@@ -109,23 +115,9 @@ export function taskProblem(task: Task): string | undefined {
       return 'Attribute amount must be a finite positive number.'
     }
   }
-  if (task.type === 'vuequests:travel_dimension' || task.type === 'vuequests:travel_coordinates') {
-    if (!task.dimension || !isRegistryId(task.dimension)) {
-      return 'Choose a dimension.'
-    }
-  }
-  if (task.type === 'vuequests:travel_biome' && (!task.biome || !isRegistryId(task.biome))) {
-    return 'Choose a biome.'
-  }
-  if (task.type === 'vuequests:travel_structure' && (!task.structure || !isRegistryId(task.structure))) {
-    return 'Choose a structure.'
-  }
   if (task.type === 'vuequests:statistic') {
     if (!task.stat_type || !isRegistryId(task.stat_type)) {
       return 'Choose a statistic type.'
-    }
-    if (!task.statistic || !isRegistryId(task.statistic)) {
-      return 'Choose a statistic.'
     }
   }
   if (task.type === 'vuequests:travel_coordinates') {

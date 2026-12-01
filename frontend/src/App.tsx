@@ -117,7 +117,7 @@ export default function App() {
                          })))}
                          onConnect={(from, to) => {
                              try {
-                                 const next = toggleQuestDependency(snapshot?.sections ?? [], from, to);
+                                 const next = toggleQuestDependency(snapshot?.sections ?? [], from, to)
                                  editor.edit(() => next)
                              } catch (failure) {
                                  editor.setError(failure instanceof Error ? failure.message : 'Could not create the dependency.')

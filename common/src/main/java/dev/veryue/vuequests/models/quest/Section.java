@@ -17,7 +17,7 @@ public record Section(UUID sectionUUID, Component name, Item icon, boolean disab
 
     public static final MapCodec<String> MOD_LOADED_CODEC = Codec.STRING.optionalFieldOf("modLoaded", "");
 
-    public static final Codec<Section> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<Section> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("section_id").forGetter(Section::sectionUUID),
             ComponentSerialization.CODEC.fieldOf("name").forGetter(Section::name),
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("icon").forGetter(Section::icon),
@@ -26,6 +26,8 @@ public record Section(UUID sectionUUID, Component name, Item icon, boolean disab
             Codec.INT.optionalFieldOf("priority", 0).forGetter(Section::priority),
             Quest.CODEC.listOf().optionalFieldOf("quests", List.of()).forGetter(Section::questList)
     ).apply(instance, Section::new));
+
+    public static final Codec<Section> CODEC = MAP_CODEC.codec();
 
     public Section(UUID sectionUUID, Component name, Item icon, boolean disabled, String modLoaded, List<Quest> questList) {
         this(sectionUUID, name, icon, disabled, modLoaded, 0, questList);

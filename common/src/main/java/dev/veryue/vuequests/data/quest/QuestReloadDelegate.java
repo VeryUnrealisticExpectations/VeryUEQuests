@@ -10,6 +10,8 @@ import net.minecraft.util.profiling.Profiler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -19,9 +21,10 @@ public class QuestReloadDelegate {
     public static final QuestReloadDelegate INSTANCE = new QuestReloadDelegate(new FlatFileQuestLoader());
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VeryUEConstants.MOD_ID);
+    private static final String WARNING_BORDER = "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-";
 
     private volatile QuestLoader loader;
-    private volatile QuestData data = QuestData.EMPTY;
+    private volatile QuestLoadResult result = QuestLoadResult.EMPTY;
 
     public QuestReloadDelegate(QuestLoader loader) {
         this.loader = loader;
@@ -31,10 +34,11 @@ public class QuestReloadDelegate {
         this.loader = loader;
     }
 
-    public void reload(QuestLoader loader, ResourceManager resourceManager, HolderLookup.Provider registryLookup) {
-        QuestData loaded = loader.loadQuests(resourceManager, registryLookup);
+    public QuestLoadResult reload(QuestLoader loader, ResourceManager resourceManager, HolderLookup.Provider registryLookup) {
+        QuestLoadResult loaded = prepare(loader, resourceManager, registryLookup);
         this.loader = loader;
         publish(loaded);
+        return loaded;
     }
 
     public CompletableFuture<Void> reload(PreparationBarrier preparationBarrier, ResourceManager resourceManager,
@@ -44,7 +48,7 @@ public class QuestReloadDelegate {
             ProfilerFiller preparationsProfiler = Profiler.get();
             preparationsProfiler.push(ID.toString());
             try {
-                return activeLoader.loadQuests(resourceManager, registryLookup);
+                return prepare(activeLoader, resourceManager, registryLookup);
             } finally {
                 preparationsProfiler.pop();
             }
@@ -60,15 +64,45 @@ public class QuestReloadDelegate {
     }
 
     public QuestData getData() {
-        return data;
+        return result.data();
     }
 
-    private void publish(QuestData loaded) {
-        data = loaded;
-        LOGGER.info("Loaded {} quest sections and {} quests", loaded.sections().size(), loaded.quests().size());
+    public QuestLoadResult getResult() {
+        return result;
+    }
+
+    private QuestLoadResult prepare(QuestLoader loader, ResourceManager resources, HolderLookup.Provider lookup) {
+        try {
+            return loader.loadQuests(resources, lookup);
+        } catch (RuntimeException exception) {
+            LOGGER.error("Could not read the VUE Quests source", exception);
+            return new QuestLoadResult(QuestData.EMPTY, List.of(), Map.of("Quest source", QuestLoader.failureMessage(exception)));
+        }
+    }
+
+    private void publish(QuestLoadResult loaded) {
+        result = loaded;
+        if (!loaded.available() || !loaded.upgradedSections().isEmpty()) {
+            LOGGER.warn(WARNING_BORDER);
+            if (!loaded.available()) {
+                LOGGER.warn("VUE Quests could not load the complete quest set. The quest book is unavailable.");
+                loaded.failures().forEach((section, reason) -> LOGGER.warn("  {}: {}", section, reason));
+            }
+            if (!loaded.upgradedSections().isEmpty()) {
+                LOGGER.warn("These quest sections use an older format and were converted in memory:");
+                loaded.upgradedSections().forEach(section -> LOGGER.warn("  {}", section));
+            }
+            if (!loaded.available()) {
+                LOGGER.warn("Fix the sections that could not load and run /vuequests reload.");
+            }
+            LOGGER.warn(WARNING_BORDER);
+        }
+        if (loaded.available()) {
+            LOGGER.info("Loaded {} quest sections and {} quests", loaded.data().sections().size(), loaded.data().quests().size());
+        }
     }
 
     public void clear() {
-        data = QuestData.EMPTY;
+        result = QuestLoadResult.EMPTY;
     }
 }
