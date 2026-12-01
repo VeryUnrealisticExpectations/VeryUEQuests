@@ -1,0 +1,40 @@
+package dev.veryue.vuequests.models.criteria;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.Optional;
+
+public record DoubleRange(Optional<Double> min, Optional<Double> max, boolean minInclusive, boolean maxInclusive) {
+    public static Codec<DoubleRange> codec(double lowerLimit, double upperLimit) {
+        Codec<Double> number = Codec.doubleRange(lowerLimit, upperLimit);
+        return RecordCodecBuilder.<DoubleRange>create(instance -> instance.group(
+                number.optionalFieldOf("min").forGetter(DoubleRange::min),
+                number.optionalFieldOf("max").forGetter(DoubleRange::max),
+                Codec.BOOL.optionalFieldOf("min_inclusive", true).forGetter(DoubleRange::minInclusive),
+                Codec.BOOL.optionalFieldOf("max_inclusive", true).forGetter(DoubleRange::maxInclusive)
+        ).apply(instance, DoubleRange::new)).validate(range -> range.validate(lowerLimit, upperLimit));
+    }
+
+    private DataResult<DoubleRange> validate(double lowerLimit, double upperLimit) {
+        double low = min.orElse(lowerLimit);
+        double high = max.orElse(upperLimit);
+        if ((min.isEmpty() && max.isEmpty()) || !Double.isFinite(low) || !Double.isFinite(high) || low > high ||
+                (low == high && ((min.isPresent() && !minInclusive) || (max.isPresent() && !maxInclusive)))) {
+            return DataResult.error(() -> "Expected a non-empty range between " + lowerLimit + " and " + upperLimit);
+        }
+        return DataResult.success(this);
+    }
+
+    public boolean contains(double value) {
+        return (min.isEmpty() || (minInclusive ? value >= min.get() : value > min.get())) &&
+                (max.isEmpty() || (maxInclusive ? value <= max.get() : value < max.get()));
+    }
+
+    public String format(String unit) {
+        String low = min.map(value -> (minInclusive ? "≥ " : "> ") + value + unit).orElse("");
+        String high = max.map(value -> (maxInclusive ? "≤ " : "< ") + value + unit).orElse("");
+        return (low + " " + high).trim();
+    }
+}

@@ -28,6 +28,8 @@ import {ResourceIdPicker} from './ResourceIdPicker.tsx'
 import {StatisticTaskEditor} from './StatisticTaskEditor.tsx'
 import {TravelCoordinatesEditor} from './TravelCoordinatesEditor.tsx'
 import {CustomTaskEditor, TaskListEditor, TaskTypePicker} from './TaskListEditor.tsx'
+import {CriteriaBuilder} from './CriteriaBuilder.tsx'
+import {criteriaTarget} from '../lib/criteria.ts'
 import {WizardDialog} from './WizardDialog.tsx'
 
 type DetailPicker = QuestTextField | 'icon' | 'background'
@@ -161,8 +163,9 @@ export function QuestEditorDialog({
     }
     const updateTask = (kind: TaskKind, key: string, task: Task) =>
         setRows(current => ({...current, [kind]: current[kind].map(row => row.key === key ? {key, task} : row)}))
-    const clearTaskInputs = (key: string) => setInputs(current => Object.fromEntries(Object.entries(current)
-        .filter(([id]) => !id.startsWith(taskInputId(key, '')))))
+    const clearInputPrefix = (prefix: string) => setInputs(current => Object.fromEntries(Object.entries(current)
+        .filter(([id]) => !id.startsWith(prefix))))
+    const clearTaskInputs = (key: string) => clearInputPrefix(taskInputId(key, ''))
     const openTask = (taskKind: TaskKind, key: string, task: Task) => {
         const quantity = taskQuantity(task)
         if (task.type === 'vuequests:acknowledgement') {
@@ -227,7 +230,8 @@ export function QuestEditorDialog({
             open({kind: 'detail', field: issue.target === 'quest-title' ? 'title' : 'icon'}, issue.target)
         } else if (issue.target === 'quest-prerequisites') {
             open({kind: 'prerequisites'}, issue.target)
-        } else if (issue.taskKey && (issue.target.endsWith('-target') || issue.target.endsWith('-fields') || /-(min|max)_[xyz]$/.test(issue.target))) {
+        } else if (issue.taskKey && (issue.target.endsWith('-target') || issue.target.endsWith('-fields')
+            || issue.target.startsWith(taskInputId(issue.taskKey, 'criteria-')) || /-(min|max)_[xyz]$/.test(issue.target))) {
             const kind = issue.stage === 'objectives' ? 'objective' : 'reward'
             const row = rows[kind].find(entry => entry.key === issue.taskKey)
             if (row && !issue.target.endsWith('-target')) {
@@ -274,16 +278,22 @@ export function QuestEditorDialog({
             updateTask(panel.taskKind, key, {...task, ...change});
             close()
         }
-        if (task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item' || task.type === 'vuequests:item') {
-            panelTitle = 'Choose ' + panel.taskKind + ' item'
+        const target = panel.taskKind === 'objective' ? criteriaTarget(task.type) : undefined
+        if (target && task.type !== 'vuequests:travel_coordinates' && task.type !== 'vuequests:statistic') {
+            panelTitle = 'Match criteria'
+            panelContent = <>
+                <CriteriaBuilder key={key} task={task} target={target} catalog={catalog} epoch={epoch} rowKey={key} inputs={inputs}
+                                 onInput={input} clearInputs={clearInputPrefix}
+                                 onChange={criteria => updateTask(panel.taskKind, key, {...task, criteria})}/>
+                <div className="wizard-panel-actions">
+                    <button type="button" className="mc-button" onClick={close}>Done</button>
+                </div>
+            </>
+        } else if (task.type === 'vuequests:item') {
+            panelTitle = 'Choose reward item'
             panelContent = <RegistryPicker key={key} label="Search items" value={task.item?.id ?? ''} catalog={catalog}
                                            epoch={epoch} panel
                                            onChange={id => commit({item: {...task.item, id}})}/>
-        } else if (task.type === 'vuequests:entity') {
-            panelTitle = 'Choose entity'
-            panelContent = <RegistryPicker key={key} label="Search entities" value={task.entity ?? ''} catalog={catalog}
-                                           epoch={epoch} kind="entities" panel
-                                           onChange={entity => commit({entity})}/>
         } else if (task.type === 'vuequests:advancement') {
             panelTitle = 'Choose advancement'
             panelContent =
@@ -299,13 +309,6 @@ export function QuestEditorDialog({
             panelTitle = 'Choose player attribute'
             panelContent = <ResourceIdPicker key={key} kind="player attributes" entries={catalog.attributes ?? []}
                                              value={task.attribute ?? ''} onChoose={attribute => commit({attribute})}/>
-        } else if (task.type === 'vuequests:travel_dimension' || task.type === 'vuequests:travel_biome' || task.type === 'vuequests:travel_structure') {
-            const field = task.type === 'vuequests:travel_dimension' ? 'dimension' : task.type === 'vuequests:travel_biome' ? 'biome' : 'structure'
-            const entries = field === 'dimension' ? catalog.dimensions : field === 'biome' ? catalog.biomes : catalog.structures
-            panelTitle = 'Choose ' + field
-            panelContent =
-                <ResourceIdPicker key={key} kind={field + 's'} entries={(entries ?? []).map(id => ({id, name: id}))}
-                                  value={task[field] ?? ''} onChoose={id => commit({[field]: id})}/>
         } else if (task.type === 'vuequests:travel_coordinates' || task.type === 'vuequests:statistic') {
             panelTitle = task.type === 'vuequests:statistic' ? 'Choose statistic' : 'Edit travel coordinates'
             panelContent = <>

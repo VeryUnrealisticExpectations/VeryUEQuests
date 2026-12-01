@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 
 public class QuestData {
     public static final QuestData EMPTY = new QuestData(ImmutableMap.of(), ImmutableMap.of());
@@ -37,12 +38,16 @@ public class QuestData {
     private final Map<QuestObjectiveSerializer<?>, List<Quest>> questsByObjectiveType;
 
     public QuestData(Map<UUID, Section> sections, Map<UUID, Quest> quests) {
+        this(sections, quests, indexDependents(quests));
+    }
+
+    QuestData(Map<UUID, Section> sections, Map<UUID, Quest> quests, Map<UUID, List<UUID>> dependents) {
         this.sections = sections;
         this.quests = quests;
         this.rootQuests = quests.values().stream()
                 .filter(quest -> quest.dependencies().isEmpty())
                 .toList();
-        this.dependents = indexDependents(this.quests);
+        this.dependents = dependents;
         this.questsByObjectiveType = indexObjectiveTypes(this.quests);
     }
 
@@ -246,23 +251,33 @@ public class QuestData {
      * Reusing these links narrows completion and access checks to quests connected to the player's progress.
      */
     public static Map<UUID, List<UUID>> indexDependents(Map<UUID, Quest> quests) {
+        return indexDependents(quests, (id, problem) -> {
+            throw new IllegalArgumentException(problem);
+        });
+    }
+
+    static Map<UUID, List<UUID>> indexDependents(Map<UUID, Quest> quests, BiConsumer<UUID, String> error) {
         Map<UUID, Integer> remaining = new HashMap<>();
         Map<UUID, List<UUID>> dependents = new HashMap<>();
         ArrayDeque<UUID> ready = new ArrayDeque<>();
         quests.forEach((id, quest) -> {
-            List<UUID> prerequisites = quest.dependencies();
-            if (new HashSet<>(prerequisites).size() != prerequisites.size()) {
-                throw new IllegalArgumentException("Duplicate dependency on quest " + id);
-            }
-            remaining.put(id, prerequisites.size());
-            if (prerequisites.isEmpty()) {
-                ready.add(id);
-            }
-            for (UUID prerequisite : prerequisites) {
+            Set<UUID> prerequisites = new HashSet<>();
+            int required = 0;
+            for (UUID prerequisite : quest.dependencies()) {
+                if (!prerequisites.add(prerequisite)) {
+                    error.accept(id, "Duplicate dependency on quest " + id);
+                    continue;
+                }
                 if (!quests.containsKey(prerequisite)) {
-                    throw new IllegalArgumentException("Quest " + id + " references an unavailable prerequisite " + prerequisite);
+                    error.accept(id, "Quest " + id + " references an unavailable prerequisite " + prerequisite);
+                    continue;
                 }
                 dependents.computeIfAbsent(prerequisite, ignored -> new ArrayList<>()).add(id);
+                required++;
+            }
+            remaining.put(id, required);
+            if (required == 0) {
+                ready.add(id);
             }
         });
 
@@ -277,7 +292,11 @@ public class QuestData {
             }
         }
         if (visited != quests.size()) {
-            throw new IllegalArgumentException("Quest dependencies must not form a cycle.");
+            remaining.forEach((id, count) -> {
+                if (count > 0) {
+                    error.accept(id, "Quest dependencies must not form a cycle. Quest " + id + " is blocked by a cycle.");
+                }
+            });
         }
 
         return dependents;

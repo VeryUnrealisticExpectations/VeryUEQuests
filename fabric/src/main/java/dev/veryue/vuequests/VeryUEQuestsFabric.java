@@ -34,6 +34,7 @@ public class VeryUEQuestsFabric extends VeryUEMod implements ModInitializer {
             QuestWebEditorCommand.register(dispatcher);
         });
         PayloadTypeRegistry.clientboundPlay().register(QuestSyncPayload.TYPE, QuestSyncPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(QuestAvailabilityPayload.TYPE, QuestAvailabilityPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(QuestViewSyncPayload.TYPE, QuestViewSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(QuestProgressSyncPayload.TYPE, QuestProgressSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(QuestDebugTogglePayload.TYPE, QuestDebugTogglePayload.STREAM_CODEC);

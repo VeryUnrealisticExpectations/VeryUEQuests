@@ -6,6 +6,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import org.joml.Matrix3x2fStack;
 import dev.veryue.vuequests.client.ClientQuestData;
+import dev.veryue.vuequests.client.util.ClientRenderUtil;
 import dev.veryue.vuequests.client.widget.QuestWidgetSprites;
 import dev.veryue.vuequests.models.objective.ObjectiveAcknowledge;
 import dev.veryue.vuequests.models.objective.QuestObjective;
@@ -13,6 +14,7 @@ import dev.veryue.vuequests.models.quest.Quest;
 import dev.veryue.vuequests.models.reward.RewardItem;
 import dev.veryue.vuequests.models.reward.RewardType;
 import net.minecraft.ChatFormatting;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -53,7 +55,7 @@ public class QuestDetailsPanel extends AbstractTextAreaWidget {
     private final Predicate<Style> onTextClick;
     private final Consumer<RewardType<?>> onRewardClick;
     private final Consumer<QuestObjective<?, ?>> onObjectiveClick;
-    private List<ItemStack> objectiveIcons;
+    private List<List<ItemStack>> objectiveIcons;
     private List<ItemStack> rewardIcons;
     private List<FormattedCharSequence> titleLines = List.of();
     private List<FormattedCharSequence> descriptionLines = List.of();
@@ -75,7 +77,7 @@ public class QuestDetailsPanel extends AbstractTextAreaWidget {
     public void setQuest(Quest quest) {
         this.quest = quest;
         setMessage(quest.display().title());
-        objectiveIcons = quest.objectives().stream().map(QuestObjective::getIconStack).toList();
+        objectiveIcons = quest.objectives().stream().map(QuestObjective::getIconStacks).toList();
         rewardIcons = quest.rewards().stream().map(RewardType::getIconStack).toList();
     }
 
@@ -105,17 +107,17 @@ public class QuestDetailsPanel extends AbstractTextAreaWidget {
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         drawLines(graphics, titleLines, headingCenterX(), contentTop(), true);
         drawHeading(graphics, OBJECTIVES, objectivesTop());
-        drawIconGrid(graphics, objectiveIcons, objectivesTop(),
+        drawIconGrid(graphics, objectivesTop(),
                 index -> quest.objectives().get(index).getIconLabel(ClientQuestData.getUser()), false);
         drawHeading(graphics, DESCRIPTION, descriptionTop());
         drawLines(graphics, descriptionLines, textX(), descriptionTop(), false);
         drawHeading(graphics, REWARDS, rewardsTop());
-        drawIconGrid(graphics, rewardIcons, rewardsTop(), index -> quest.rewards().get(index).getIconLabel(), true);
+        drawIconGrid(graphics, rewardsTop(), index -> quest.rewards().get(index).getIconLabel(), true);
     }
 
-    private void drawIconGrid(GuiGraphicsExtractor graphics, List<ItemStack> icons, int top, IntFunction<Component> labelAt,
-                              boolean showClaimBadges) {
-        if (icons.isEmpty()) {
+    private void drawIconGrid(GuiGraphicsExtractor graphics, int top, IntFunction<Component> labelAt, boolean showClaimBadges) {
+        int iconCount = showClaimBadges ? rewardIcons.size() : objectiveIcons.size();
+        if (iconCount == 0) {
             graphics.text(font, NONE, headingCenterX() - font.width(NONE) / 2, top, TEXT_COLOR, false);
             return;
         }
@@ -123,18 +125,21 @@ public class QuestDetailsPanel extends AbstractTextAreaWidget {
         int columns = showClaimBadges ? iconColumns : objectiveColumns;
         int cellWidth = showClaimBadges ? ICON_SIZE : OBJECTIVE_LABEL_WIDTH;
         int cellHeight = showClaimBadges ? ICON_SIZE : OBJECTIVE_HEIGHT;
-        for (int i = 0; i < icons.size(); i++) {
+        long timeMillis = Util.getMillis();
+        for (int i = 0; i < iconCount; i++) {
             int y = top + i / columns * (cellHeight + ICON_GAP);
             if (withinContentAreaTopBottom(y, y + cellHeight)) {
                 int column = i % columns;
-                int x = iconRowLeft(i - column, icons.size(), columns, cellWidth)
+                int x = iconRowLeft(i - column, iconCount, columns, cellWidth)
                         + column * (cellWidth + ICON_GAP) + (cellWidth - ICON_SIZE) / 2;
                 boolean acknowledgement = !showClaimBadges && quest.objectives().get(i) instanceof ObjectiveAcknowledge;
                 if (acknowledgement) {
                     QuestWidgetSprites.blitAcknowledgement(graphics, x, y,
                             ClientQuestData.getUser() != null && ClientQuestData.getUser().hasCompletedObjective(quest.objectives().get(i)));
                 } else {
-                    graphics.item(icons.get(i), x, y);
+                    ItemStack icon = showClaimBadges ? rewardIcons.get(i)
+                            : ClientRenderUtil.cyclingItemIcon(objectiveIcons.get(i), timeMillis);
+                    graphics.item(icon, x, y);
                 }
                 if (showClaimBadges) {
                     boolean claimed = ClientQuestData.isRewardClaimed(quest.rewards().get(i));

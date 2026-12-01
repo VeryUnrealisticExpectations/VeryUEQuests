@@ -1,4 +1,5 @@
 {
+  "data_version": 1,
   "section_id": "9d8b052e-ebde-5623-be7a-9802bd0da22b",
   "name": {
     "translate": "screen.vuequests.unnamed_section"
@@ -28,7 +29,10 @@
         {
           "type": "vuequests:travel_dimension",
           "objective_id": "525c1dc1-95e9-5452-a31e-56554adb2c4c",
-          "dimension": "minecraft:the_end"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:the_end"
+          }
         }
       ],
       "rewards": [
@@ -61,7 +65,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "2f74c9c4-1b89-50f1-a98b-2b51395e2d1f",
-          "advancement": "minecraft:end/dragon_breath"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:end/dragon_breath"
+          }
         }
       ],
       "rewards": [
@@ -99,7 +106,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "5726056d-c8f6-5573-b3d5-06be58325b3d",
-          "advancement": "minecraft:end/kill_dragon"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:end/kill_dragon"
+          }
         }
       ],
       "rewards": [
@@ -134,7 +144,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "2c032f3e-846f-552a-8ec9-51b3605c9119",
-          "advancement": "minecraft:end/enter_end_gateway"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:end/enter_end_gateway"
+          }
         }
       ],
       "rewards": [
@@ -172,7 +185,10 @@
         {
           "type": "vuequests:travel_biome",
           "objective_id": "cfdb740f-9d5a-50ee-b6a6-d663fef59778",
-          "biome": "minecraft:end_highlands"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:end_highlands"
+          }
         }
       ],
       "rewards": [
@@ -211,8 +227,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "d770a575-eaf2-5b89-862e-6c512d36b004",
           "count": 16,
-          "item": {
-            "id": "minecraft:chorus_fruit"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:chorus_fruit"
           }
         }
       ],
@@ -248,7 +265,10 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "b82988a7-7e97-5301-a388-846bd5d3f244",
-          "structure": "minecraft:end_city"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:end_city"
+          }
         }
       ],
       "rewards": [
@@ -283,7 +303,10 @@
         {
           "type": "vuequests:entity",
           "objective_id": "4f6bc040-2910-5f34-af85-034a7e9134a9",
-          "entity": "minecraft:shulker",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:shulker"
+          },
           "count": 4
         }
       ],
@@ -323,8 +346,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "513d2c0e-fd1e-51aa-a056-2bd67dd9f7fe",
           "count": 2,
-          "item": {
-            "id": "minecraft:shulker_shell"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:shulker_shell"
           }
         }
       ],
@@ -356,7 +380,7 @@
         "subtitle": "",
         "description": "",
         "icon": "minecraft:elytra",
-        "tooltip": "Collect an undamaged elytra.",
+        "tooltip": "Collect an elytra.",
         "background_sprite": "vuequests:quest_backgrounds/background_icon_four_point_star"
       },
       "objectives": [
@@ -364,8 +388,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "46fa47db-290d-5eb9-bb1a-6069924e41a6",
           "count": 1,
-          "item": {
-            "id": "minecraft:elytra"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:elytra"
           }
         }
       ],

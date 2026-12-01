@@ -5,14 +5,18 @@ import dev.veryue.vuequests.config.ServerConfig;
 import dev.veryue.vuequests.data.quest.ConfigQuestLoader;
 import dev.veryue.vuequests.data.quest.FlatFileQuestLoader;
 import dev.veryue.vuequests.data.quest.QuestLoader;
+import dev.veryue.vuequests.data.quest.QuestLoadResult;
 import dev.veryue.vuequests.data.quest.QuestReloadDelegate;
 import dev.veryue.vuequests.models.ObjectiveContext;
 import dev.veryue.vuequests.models.User;
 import dev.veryue.vuequests.models.objective.QuestObjectiveSerializer;
 import dev.veryue.vuequests.network.*;
 import dev.veryue.vuequests.registry.QuestObjectiveTypes;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -32,6 +36,7 @@ public abstract class VeryUEMod {
     private UserManager userManager;
     private final Map<UUID, GlobalPos> lastTravelPositions = new HashMap<>();
     private final Map<UUID, Integer> lastExperienceLevels = new HashMap<>();
+    private final Set<UUID> questLoadWarningsSent = new HashSet<>();
     private ServerConfig serverConfig = ServerConfig.DEFAULT;
     private Path serverConfigPath;
 
@@ -71,12 +76,15 @@ public abstract class VeryUEMod {
             throw new IllegalStateException("The VUE Quests server config has not been loaded yet");
         }
         ServerConfig loaded = ServerConfig.load(serverConfigPath);
-        QuestReloadDelegate.INSTANCE.reload(createQuestLoader(loaded), server.getResourceManager(), server.registryAccess());
+        QuestLoadResult result = QuestReloadDelegate.INSTANCE.reload(createQuestLoader(loaded), server.getResourceManager(), server.registryAccess());
         serverConfig = loaded;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             syncServerConfig(player);
             restoreAttributeRewards(player);
             syncQuests(player);
+        }
+        if (!result.available()) {
+            throw new IllegalStateException("The quest book is unavailable. See the server log for every affected section.");
         }
     }
 
@@ -86,7 +94,24 @@ public abstract class VeryUEMod {
 
     protected void syncQuests(ServerPlayer player) {
         syncTeamState(player);
-        if (getUserManager().isReady(player.getUUID())) sendPayload(player, QuestSyncPayload.create(player));
+        boolean available = QuestReloadDelegate.INSTANCE.getResult().available();
+        sendPayload(player, new QuestAvailabilityPayload(available));
+        if (available && getUserManager().isReady(player.getUUID())) {
+            sendPayload(player, QuestSyncPayload.create(player));
+        }
+    }
+
+    protected void syncQuestScreen(ServerPlayer player, boolean supportsProgressSync) {
+        if (!QuestReloadDelegate.INSTANCE.getResult().available()) {
+            sendPayload(player, new QuestAvailabilityPayload(false));
+            return;
+        }
+        if (supportsProgressSync) {
+            syncTeamState(player);
+            sendProgress(player);
+        } else {
+            syncQuests(player);
+        }
     }
 
     public void syncTeamState(ServerPlayer player) {
@@ -155,6 +180,7 @@ public abstract class VeryUEMod {
 
     protected void onPlayerLogin(ServerPlayer player) {
         getUserManager().loadPlayer(player);
+        warnAboutQuestSections(player);
         syncTeamState(player);
         restoreAttributeRewards(player);
         checkPlayerObjectives(player);
@@ -166,6 +192,35 @@ public abstract class VeryUEMod {
         });
     }
 
+    private void warnAboutQuestSections(ServerPlayer player) {
+        QuestLoadResult result = QuestReloadDelegate.INSTANCE.getResult();
+        if (serverConfig.disableQuestLoadWarning() || (result.available() && result.upgradedSections().isEmpty())
+                || !questLoadWarningsSent.add(player.getUUID())) {
+            return;
+        }
+        MutableComponent details = Component.empty();
+        if (!result.available()) {
+            details.append(Component.translatableWithFallback("chat.vuequests.quest_load_fix",
+                    "Ask an administrator to fix the sections that could not load and run /vuequests reload."));
+            details.append("\n\n").append(Component.translatableWithFallback("chat.vuequests.quest_load_failed_sections",
+                    "Sections that could not load"));
+            result.failures().keySet().forEach(section -> details.append("\n- ").append(section));
+        }
+        if (!result.upgradedSections().isEmpty()) {
+            if (!result.available()) {
+                details.append("\n\n");
+            }
+            details.append(Component.translatableWithFallback("chat.vuequests.quest_load_old_sections",
+                    "Older sections converted in memory"));
+            result.upgradedSections().forEach(section -> details.append("\n- ").append(section));
+        }
+        Component warning = result.available()
+                ? Component.translatableWithFallback("chat.vuequests.quest_load_upgraded", "VUE Quests converted older quest sections in memory. Hover to see their sources.")
+                : Component.translatableWithFallback("chat.vuequests.quest_load_unavailable", "The VUE Quests quest book is unavailable. Hover to see which sections need attention.");
+        player.sendSystemMessage(warning.copy().withStyle(style -> style.withColor(ChatFormatting.YELLOW)
+                .withHoverEvent(new HoverEvent.ShowText(details))));
+    }
+
     public void restoreProgressRecipientAttributes(ServerPlayer player) {
         for (UUID id : getUserManager().getProgressRecipients(player.getUUID())) {
             ServerPlayer member = player.level().getServer().getPlayerList().getPlayer(id);
@@ -174,7 +229,10 @@ public abstract class VeryUEMod {
     }
 
     protected void restoreAttributeRewards(ServerPlayer player) {
-        getUser(player.getUUID()).ifPresent(user -> QuestReloadDelegate.INSTANCE.getData().restoreAttributeRewards(user, player));
+        QuestLoadResult result = QuestReloadDelegate.INSTANCE.getResult();
+        if (result.available()) {
+            getUser(player.getUUID()).ifPresent(user -> result.data().restoreAttributeRewards(user, player));
+        }
     }
 
     protected void onEntityDeath(LivingEntity entity, DamageSource source) {
@@ -282,6 +340,7 @@ public abstract class VeryUEMod {
             userManager = null;
             lastTravelPositions.clear();
             lastExperienceLevels.clear();
+            questLoadWarningsSent.clear();
             server = null;
         }
     }

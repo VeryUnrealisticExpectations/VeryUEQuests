@@ -137,6 +137,8 @@ public class VeryUEQuestsNeoForge extends VeryUEMod {
                 .playToClient(QuestViewSyncPayload.TYPE, QuestViewSyncPayload.STREAM_CODEC,
                         (payload, context) -> ClientQuestData.setQuestView(payload.view()))
                 .optional()
+                .playToClient(QuestAvailabilityPayload.TYPE, QuestAvailabilityPayload.STREAM_CODEC,
+                        (payload, context) -> ClientQuestData.setQuestBookAvailable(payload.available()))
                 .playToClient(QuestProgressSyncPayload.TYPE, QuestProgressSyncPayload.STREAM_CODEC,
                         (payload, context) -> ClientQuestData.updateProgress(payload.user()))
                 .playToClient(QuestDebugTogglePayload.TYPE, QuestDebugTogglePayload.STREAM_CODEC,

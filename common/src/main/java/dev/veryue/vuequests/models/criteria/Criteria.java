@@ -1,73 +1,108 @@
 package dev.veryue.vuequests.models.criteria;
 
-public abstract class Criteria<T> {
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import dev.veryue.vuequests.VeryUEConstants;
+import dev.veryue.vuequests.VeryUERegistries;
+import dev.veryue.vuequests.registry.CriteriaTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Predicate;
 
-    // And Criteria // ALL of
-    // Not Criteria // NONE of
-    // Or Criteria  // Any Of
-    // Exact Criteria // single entry
+public class Criteria<T> {
+    public static final int MAX_DEPTH = 16;
+    private static final Codec<CriteriaType<?>> TYPE_CODEC = Codec.STRING.flatXmap(Criteria::lookupType, Criteria::typeName);
 
+    private final CriteriaTarget<T> target;
+    private final Criterion<?> tree;
+    private final Predicate<T> matcher;
+    private volatile Component description;
 
-
-    // how does this work?
-
-    // Criteria are stored on the actual objective, so do you need to make a new Criteria codec based on what is there? probably...
-
-    // how should this look?
-
-    // right now it's just
-
-    // key: value
-
-    // so it looks like
-
-    /*
-    criteria: {
-        "type": "exact"
-        "value": value
-
-
-    }
-    criteria: {
-        "type": "and"
-        "value": [
-            {
-            type" "and"
-            "value": [
-                entry
-                entry
-                entry
-
-            ]
-
-            }
-
-        ]
-
+    public Criteria(CriteriaTarget<T> target, Criterion<?> tree) {
+        this.target = target;
+        this.tree = tree;
+        matcher = tree.compile(target);
     }
 
-    [
-        {
-         "type": "anyOf"
+    public static <T> Codec<Criteria<T>> codec(CriteriaTarget<T> target) {
+        return nodeCodec(target, 1).xmap(tree -> new Criteria<>(target, tree), criteria -> criteria.tree);
+    }
 
+    private static Codec<Criterion<?>> nodeCodec(CriteriaTarget<?> target, int depth) {
+        return Codec.lazyInitialized(() -> {
+            Codec<Criterion<?>> children = nodeCodec(target, depth + 1);
+            return TYPE_CODEC.validate(type -> validateType(type, target, depth))
+                    .<Criterion<?>>dispatch("type", Criterion::type, type -> type.codec(children))
+                    .validate(node -> validateTargetId(node, target));
+        });
+    }
+
+    private static DataResult<CriteriaType<?>> lookupType(String name) {
+        Identifier id = name.indexOf(':') >= 0 ? Identifier.tryParse(name)
+                : Identifier.tryBuild(VeryUEConstants.MOD_ID, name);
+        CriteriaType<?> type = id == null ? null : VeryUERegistries.CRITERIA_TYPES.getValue(id);
+        return type == null ? DataResult.error(() -> "Unknown criterion type " + name) : DataResult.success(type);
+    }
+
+    private static DataResult<String> typeName(CriteriaType<?> type) {
+        Identifier id = VeryUERegistries.CRITERIA_TYPES.getKey(type);
+        if (id == null) {
+            return DataResult.error(() -> "Unregistered criterion type");
         }
+        return DataResult.success(id.getNamespace().equals(VeryUEConstants.MOD_ID) ? id.getPath() : id.toString());
+    }
 
-    ]
+    private static DataResult<CriteriaType<?>> validateType(CriteriaType<?> type, CriteriaTarget<?> target, int depth) {
+        if (depth > MAX_DEPTH || (depth == MAX_DEPTH && type.composite())) {
+            return DataResult.error(() -> "Criteria may have at most " + MAX_DEPTH + " levels");
+        }
+        if (!type.supports(target)) {
+            return DataResult.error(() -> "Criterion " + VeryUERegistries.CRITERIA_TYPES.getKey(type) + " is unavailable for " + target.key());
+        }
+        return DataResult.success(type);
+    }
 
+    private static DataResult<Criterion<?>> validateTargetId(Criterion<?> node, CriteriaTarget<?> target) {
+        Identifier id = exactId(node);
+        if (id != null && (id.getPath().isEmpty() || !target.validId().test(id))) {
+            return DataResult.error(() -> "Unknown " + target.key() + " ID " + id);
+        }
+        return DataResult.success(node);
+    }
 
-     */
+    public static <T> Criteria<T> exact(CriteriaTarget<T> target, Identifier id) {
+        return new Criteria<>(target, new Criterion<>(CriteriaTypes.EXACT, id));
+    }
 
-    // Criteria has a type (register it
-    // Criteria has a value, and the value changes based on the type it is. which is fine
-    // Criteria can be nested (should be limited to a certain depth... no need to do and >16 times surely...
-    // It needs to be fast, it needs to have very little memory impact, how do we do that? flatten it to the most basic shape afterwards? put it into a map? idk
-    // How does an AllOf Criteria work? AllOf would probably only work for dataComponents, so... meh
-    // Maybe we dont even add an AllOf Criteria? How do you even do DataComponents?
+    public static Codec<Identifier> exactIdCodec(CriteriaTarget<Identifier> target) {
+        return nodeCodec(target, 1).comapFlatMap(node -> {
+            Identifier id = exactId(node);
+            return id == null ? DataResult.error(() -> "Expected an exact criterion") : DataResult.success(id);
+        }, id -> new Criterion<>(CriteriaTypes.EXACT, id));
+    }
 
+    @Nullable
+    private static Identifier exactId(Criterion<?> node) {
+        return node.type() == CriteriaTypes.EXACT && node.value() instanceof Identifier id ? id : null;
+    }
+
+    @Nullable
+    public Identifier exactId() {
+        return exactId(tree);
+    }
 
     public boolean meetsCriteria(T value) {
-
+        return matcher.test(value);
     }
 
+    public Component description() {
+        Component text = description;
+        if (text == null) {
+            text = tree.describe(target);
+            description = text;
+        }
+        return text;
+    }
 }
