@@ -5,11 +5,13 @@ import type { TaskKind } from '../lib/taskEditor.ts'
 import { attributeAmountInput, integerInput, taskInputId, taskQuantity } from '../lib/questWizard.ts'
 import type { InputDrafts, TaskRow } from '../lib/questWizard.ts'
 import { ButtonSymbol } from './ButtonSymbol.tsx'
+import { CriteriaSummary } from './CriteriaSummary.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
 import { ItemComponentFields } from './ItemComponentFields.tsx'
-import { ValueEditor, valueFields, ValueSummary } from './ValueEditor.tsx'
+import { ValueEditor, ValueSummary } from './ValueEditor.tsx'
+import { valueFields } from '../lib/value.ts'
 import type { OpenPicker } from './ValuePicker.tsx'
-import { criteriaTarget, describeCriterion, exactId } from '../lib/criteria.ts'
+import { criteriaTarget, criterionName, describeCriterion, exactId } from '../lib/criteria.ts'
 
 interface TaskListEditorProps {
   kind: TaskKind
@@ -85,7 +87,7 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
                 }} />
             </label>}
             <button type="button" className="mc-button mc-button--icon mc-button--small mc-button--red"
-              aria-label={'Remove ' + kind + ' ' + (index + 1)} onClick={() => onRemove(key)}>×</button>
+              aria-label={'Remove ' + kind + ' ' + (index + 1)} onClick={() => onRemove(key)}><ButtonSymbol symbol="close" /></button>
           </div>
           <div className="wizard-task-actions">
             <button type="button" id={typeId} className="mc-button mc-button--small" aria-expanded={activeTrigger === typeId}
@@ -111,22 +113,25 @@ export function TaskSummary({ kind, rows, catalog, epoch }: Pick<TaskListEditorP
   if (!rows.length) {
     return <p className="muted">None</p>
   }
-  return <ul className="wizard-summary-tasks">
+  return <ul className="wizard-summary-tasks" data-kind={kind}>
     {rows.map(({ key, task }) => {
       const quantity = taskQuantity(task)
+      const criterion = kind === 'objective' ? task.criteria : undefined
       const target = taskTarget(kind, task, catalog)
+      const criteriaDetails = criterion && (criterionName(criterion.type) !== 'exact' || !target) ? criterion : undefined
       const components = task.item?.components
-      const fields = task.criteria ?? (!target && !quantity ? customTaskFields(kind, task) : components)
+      const fields = !criterion && (!target && !quantity ? customTaskFields(kind, task) : components)
       return <li key={key}>
         <div className="wizard-summary-task-row">
           <ItemIcon id={taskDisplayIcon(kind, task)} epoch={epoch} />
-          <span><strong>{taskTypeLabel(kind, task.type)}</strong>
-            {target && <small>{target}</small>}</span>
+          <span className="wizard-summary-task-label"><strong>{taskTypeLabel(kind, task.type)}</strong>
+            {target && !criteriaDetails && <small title={criterion && exactId(criterion)}>{target}</small>}</span>
           {quantity && <span>{quantity.value}</span>}
           {task.type === 'vuequests:attribute' && task.amount !== undefined && <span>+{task.amount}</span>}
         </div>
+        {criteriaDetails && <CriteriaSummary criterion={criteriaDetails} profiles={catalog.criteria?.componentFields} />}
         {fields && Object.keys(fields).length > 0 && <details className="advanced-fields">
-          <summary>{task.criteria ? 'Criteria' : components ? 'Item components' : 'Custom fields'}</summary>
+          <summary>{components ? 'Item components' : 'Custom fields'}</summary>
           <ValueSummary value={fields} />
         </details>}
       </li>

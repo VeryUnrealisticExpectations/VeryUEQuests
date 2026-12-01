@@ -98,7 +98,8 @@ public class CriteriaTypes {
 
     private static <T> Predicate<T> component(CriteriaTarget<T> domain, ComponentCondition<?> expected) {
         Function<T, ItemStack> stack = domain.stack();
-        return value -> expected.matches(stack.apply(value));
+        Predicate<ItemStack> matches = expected.compile();
+        return value -> matches.test(stack.apply(value));
     }
 
     private static boolean hasItemStack(CriteriaTarget<?> target) {

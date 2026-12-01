@@ -24,7 +24,8 @@ public class QuestApiSchemas {
         JsonSchema type = JsonSchema.type("string");
         type.values = types;
         JsonSchema value = new JsonSchema().description("An ID for exact, a namespace, a tag ID, a component check, or a list of child criteria for and/or/not. "
-                + "Component checks support presence, native equals, numeric range, and remaining_percent for minecraft:damage.");
+                + "Component checks support presence or a list of registered field paths with equality or supported numeric ranges. "
+                + "Whole-component equals, range, and remaining_percent also decode for existing quests.");
         if (types.size() == 1) {
             value = JsonSchema.type("string").description("ID in the objective's registry or statistic value registry.");
         }

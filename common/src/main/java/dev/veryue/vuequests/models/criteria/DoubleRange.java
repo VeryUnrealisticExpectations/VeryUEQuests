@@ -17,10 +17,11 @@ public record DoubleRange(Optional<Double> min, Optional<Double> max, boolean mi
         ).apply(instance, DoubleRange::new)).validate(range -> range.validate(lowerLimit, upperLimit));
     }
 
-    private DataResult<DoubleRange> validate(double lowerLimit, double upperLimit) {
+    DataResult<DoubleRange> validate(double lowerLimit, double upperLimit) {
         double low = min.orElse(lowerLimit);
         double high = max.orElse(upperLimit);
-        if ((min.isEmpty() && max.isEmpty()) || !Double.isFinite(low) || !Double.isFinite(high) || low > high ||
+        if ((min.isEmpty() && max.isEmpty()) || !Double.isFinite(low) || !Double.isFinite(high)
+                || low < lowerLimit || high > upperLimit || low > high ||
                 (low == high && ((min.isPresent() && !minInclusive) || (max.isPresent() && !maxInclusive)))) {
             return DataResult.error(() -> "Expected a non-empty range between " + lowerLimit + " and " + upperLimit);
         }

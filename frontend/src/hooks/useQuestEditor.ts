@@ -16,15 +16,22 @@ function languageChanged(draft: LanguageDraft) {
   return draft.create || JSON.stringify(draft.edits) !== JSON.stringify(draft.overrides)
 }
 
-function patchFields<T extends string>(original: Partial<Record<T, ChatComponent>> | undefined, updates: Partial<Record<T, ChatComponent | null>>) {
-  const result: Partial<Record<T, ChatComponent>> = { ...original }
+function patchTranslationEntry<T extends string>(entries: Partial<Record<string, Partial<Record<T, ChatComponent>>>>,
+  id: string, updates: Partial<Record<T, ChatComponent | null>>) {
+  const result = { ...entries }
+  const fields: Partial<Record<T, ChatComponent>> = { ...entries[id] }
   for (const field of Object.keys(updates) as T[]) {
     const value = updates[field]
     if (value === null) {
-      delete result[field]
+      delete fields[field]
     } else if (value !== undefined) {
-      result[field] = value
+      fields[field] = value
     }
+  }
+  if (Object.keys(fields).length) {
+    result[id] = fields
+  } else {
+    delete result[id]
   }
   return result
 }
@@ -159,31 +166,13 @@ export function useQuestEditor() {
     if (!Object.keys(updates).length) {
       return
     }
-    editTranslation(text => {
-      const sections = { ...text.sections }
-      const fields = patchFields(sections[id], updates)
-      if (Object.keys(fields).length) {
-        sections[id] = fields
-      } else {
-        delete sections[id]
-      }
-      return { ...text, sections }
-    })
+    editTranslation(text => ({ ...text, sections: patchTranslationEntry(text.sections, id, updates) }))
   }
   const editQuestTranslation = (id: string, updates: Partial<Record<QuestLocaleField, ChatComponent | null>>) => {
     if (!Object.keys(updates).length) {
       return
     }
-    editTranslation(text => {
-      const quests = { ...text.quests }
-      const fields = patchFields(quests[id], updates)
-      if (Object.keys(fields).length) {
-        quests[id] = fields
-      } else {
-        delete quests[id]
-      }
-      return { ...text, quests }
-    })
+    editTranslation(text => ({ ...text, quests: patchTranslationEntry(text.quests, id, updates) }))
   }
   return { snapshot, locale, languages: languages.map(language => drafts[language.code]?.create ? { ...language, hasCatalog: true } : language),
     activeLanguage: drafts[locale], englishLanguage: drafts[ENGLISH], loading, languagesLoading, saving, dirty, error, notice,

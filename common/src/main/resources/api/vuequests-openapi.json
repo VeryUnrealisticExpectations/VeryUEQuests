@@ -1320,7 +1320,7 @@
               },
               {
                 "type": "object",
-                "description": "Compatibility form for older durability criteria. Use the damage component with remaining_percent for new criteria.",
+                "description": "Compatibility form for older durability criteria. New criteria can check the remaining_percent field of minecraft:damage.",
                 "properties": {
                   "min": {
                     "type": "number",
@@ -1354,10 +1354,29 @@
               },
               {
                 "type": "object",
-                "description": "Uses the registered codec for equals. Select at most one of equals, range, or remaining_percent. Omit all three for presence.",
+                "description": "Omit comparisons to check presence. All field checks must pass. Existing equals, range, and remaining_percent comparisons remain accepted. Select at most one comparison form.",
                 "properties": {
                   "component": {
                     "type": "string"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["path"],
+                      "properties": {
+                        "path": {
+                          "type": "array",
+                          "maxItems": 16,
+                          "items": {"type": "string", "minLength": 1},
+                          "description": "Registered field path. An empty path identifies a registered whole-value field."
+                        },
+                        "equals": {"description": "Value decoded by the registered field's codec."},
+                        "range": {"$ref": "#/components/schemas/NumericRange"}
+                      },
+                      "oneOf": [{"required": ["equals"]}, {"required": ["range"]}]
+                    }
                   },
                   "equals": {},
                   "range": {

@@ -102,6 +102,17 @@ export interface Section {
   [key: string]: unknown
 }
 export interface RegistryEntry { id: string; name: string; item?: string }
+export interface NumericBounds { min?: number; max?: number }
+export interface ComponentFieldSpec extends NumericBounds {
+  path: string[]
+  label: string
+  example: unknown
+  supportsRange: boolean
+  wholeNumbers?: boolean
+  editable?: boolean
+  documentation?: { label: string; url: string }
+}
+export type ComponentFieldCatalog = Record<string, ComponentFieldSpec[]>
 export interface TypeEntry { id: string; fields: string[] }
 export type RegistryKind = 'items' | 'blocks' | 'entities'
 export interface Catalog {
@@ -119,6 +130,7 @@ export interface Catalog {
     components: Record<string, boolean>
     componentExamples?: Record<string, unknown>
     numericComponents?: string[]
+    componentFields?: ComponentFieldCatalog
     tags: Partial<Record<CriteriaTarget | 'enchantment', string[]>>
   }
   objectiveTypes: TypeEntry[]

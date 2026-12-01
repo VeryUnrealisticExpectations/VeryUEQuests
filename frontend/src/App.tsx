@@ -1,3 +1,4 @@
+import { ButtonSymbol } from './components/ButtonSymbol.tsx'
 import type {CSSProperties} from 'react'
 import {useEffect, useMemo, useState, useSyncExternalStore} from 'react'
 import type {Position} from './types.ts'
@@ -89,7 +90,7 @@ export default function App() {
         {editor.error && <div className="status-banner error" role="alert">
             <span>{editor.error}{!snapshot ? ' Start a Minecraft world to connect to the editor.' : ''}</span>
             <button className="mc-button mc-button--small mc-button--icon" type="button"
-                    onClick={() => editor.setError('')} aria-label="Dismiss error">×
+                    onClick={() => editor.setError('')} aria-label="Dismiss error"><ButtonSymbol symbol="close" />
             </button>
         </div>}
         <div className="editor-workspace">
