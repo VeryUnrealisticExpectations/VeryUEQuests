@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,9 +56,10 @@ public abstract class QuestObjective<T, TYPE> {
         return List.of(getIconStack());
     }
 
-    protected static ItemStack exactItemStack(Criteria<ItemStack> criteria) {
+    protected static ItemStackTemplate exactItemTemplate(Criteria<ItemStack> criteria, Item fallback) {
         Identifier id = criteria.exactId();
-        return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        Item item = id == null ? fallback : BuiltInRegistries.ITEM.getOptional(id).orElse(fallback);
+        return new ItemStackTemplate(item);
     }
 
     protected List<ItemStack> matchingItemIcons(Criteria<ItemStack> criteria) {

@@ -15,12 +15,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.UUID;
 
-public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
+public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStackTemplate> {
     public static final MapCodec<ObjectiveSubmitItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("objective_id").forGetter(ObjectiveSubmitItem::getObjectiveId),
             Criteria.codec(CriteriaTarget.ITEM).fieldOf("criteria").forGetter(ObjectiveSubmitItem::getCriteria),
@@ -34,7 +35,7 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
     }
 
     public ObjectiveSubmitItem(UUID objectiveId, Criteria<ItemStack> criteria, int count) {
-        super(objectiveId, exactItemStack(criteria), count);
+        super(objectiveId, exactItemTemplate(criteria, Items.HOPPER), count);
         this.criteria = criteria;
     }
 
@@ -50,7 +51,7 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
 
     @Override
     public ItemStack getIconStack() {
-        return getValue().isEmpty() ? new ItemStack(Items.HOPPER) : getValue().copy();
+        return getValue().create();
     }
 
     @Override
@@ -64,7 +65,7 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
     }
 
     @Override
-    public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ItemStack, Integer> progress, ObjectiveContext context) {
+    public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ItemStackTemplate, Integer> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
         if (player == null || !getObjectiveId().equals(context.getParamOrNull(ObjectiveContext.INTERACTION))) {
             return;
