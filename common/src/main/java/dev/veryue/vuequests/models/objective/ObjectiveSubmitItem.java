@@ -1,31 +1,46 @@
 package dev.veryue.vuequests.models.objective;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.vuequests.models.ObjectiveContext;
 import dev.veryue.vuequests.models.QuestObjectiveProgress;
 import dev.veryue.vuequests.models.User;
+import dev.veryue.vuequests.models.criteria.Criteria;
+import dev.veryue.vuequests.models.criteria.CriteriaTarget;
 import dev.veryue.vuequests.registry.QuestObjectiveTypes;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
     public static final MapCodec<ObjectiveSubmitItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             UUIDUtil.STRING_CODEC.fieldOf("objective_id").forGetter(ObjectiveSubmitItem::getObjectiveId),
-            Codec.of(ItemStack.SINGLE_ITEM_CODEC, ItemStack.CODEC).fieldOf("item").forGetter(ObjectiveSubmitItem::getValue),
-            ExtraCodecs.POSITIVE_INT.optionalFieldOf("count").forGetter(objective -> Optional.of(objective.getCount()))
-    ).apply(instance, (id, stack, count) -> new ObjectiveSubmitItem(id, stack, count.orElse(stack.getCount()))));
+            Criteria.codec(CriteriaTarget.ITEM).fieldOf("criteria").forGetter(ObjectiveSubmitItem::getCriteria),
+            ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(ObjectiveSubmitItem::getCount)
+    ).apply(instance, ObjectiveSubmitItem::new));
+
+    private final Criteria<ItemStack> criteria;
 
     public ObjectiveSubmitItem(UUID objectiveId, ItemStack stack, int count) {
-        super(objectiveId, stack.getCount() == 1 ? stack : stack.copyWithCount(1), count);
+        this(objectiveId, Criteria.exact(CriteriaTarget.ITEM, BuiltInRegistries.ITEM.getKey(stack.getItem())), count);
+    }
+
+    public ObjectiveSubmitItem(UUID objectiveId, Criteria<ItemStack> criteria, int count) {
+        super(objectiveId, exactItemStack(criteria), count);
+        this.criteria = criteria;
+    }
+
+    @Override
+    public Criteria<ItemStack> getCriteria() {
+        return criteria;
     }
 
     @Override
@@ -35,12 +50,17 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
 
     @Override
     public ItemStack getIconStack() {
-        return getValue().copy();
+        return getValue().isEmpty() ? new ItemStack(Items.HOPPER) : getValue().copy();
+    }
+
+    @Override
+    public List<ItemStack> getIconStacks() {
+        return matchingItemIcons(criteria);
     }
 
     @Override
     public Component getActionText() {
-        return Component.translatable("screen.vuequests.objective.submit", getCount(), getValue().getHoverName());
+        return Component.translatable("screen.vuequests.objective.submit", getCount(), criteria.description());
     }
 
     @Override
@@ -49,19 +69,23 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStack> {
         if (player == null || !getObjectiveId().equals(context.getParamOrNull(ObjectiveContext.INTERACTION))) {
             return;
         }
+
         Inventory inventory = player.getInventory();
-        int submitted = getProgressCount(progress.getCurrentProgress());
+        int current = Math.max(0, getProgressCount(progress.getCurrentProgress()));
+        int submitted = current;
         for (int slot = 0; slot < inventory.getContainerSize() && submitted < getCount(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (ItemStack.isSameItemSameComponents(getValue(), stack)) {
+            if (!stack.isEmpty() && criteria.meetsCriteria(stack)) {
                 int taken = Math.min(getCount() - submitted, stack.getCount());
                 stack.shrink(taken);
                 submitted += taken;
             }
         }
-        progress.setCurrentProgress(submitted);
-        inventory.setChanged();
-        player.containerMenu.broadcastChanges();
+        if (submitted > current) {
+            progress.setCurrentProgress(submitted);
+            inventory.setChanged();
+            player.containerMenu.broadcastChanges();
+        }
     }
 
     @Override

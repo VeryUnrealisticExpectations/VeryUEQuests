@@ -19,18 +19,21 @@ public class FlatFileQuestLoader extends QuestLoader {
     public static final String RESOURCE_DIRECTORY = VeryUEConstants.MOD_ID + "/sections";
 
     @Override
-    public QuestData loadQuests(ResourceManager resourceManager, HolderLookup.Provider registryLookup) {
-        Map<ResourceLocation, JsonElement> definitions = new LinkedHashMap<>();
+    public QuestLoadResult loadQuests(ResourceManager resourceManager, HolderLookup.Provider registryLookup) {
+        Map<String, JsonElement> definitions = new LinkedHashMap<>();
+        Map<String, String> failures = new LinkedHashMap<>();
         FileToIdConverter files = FileToIdConverter.json(RESOURCE_DIRECTORY);
 
-        for (Map.Entry<ResourceLocation, Resource> entry : files.listMatchingResources(resourceManager).entrySet()) {
+        for (Map.Entry<ResourceLocation, Resource> entry : files.listMatchingResources(resourceManager).entrySet().stream()
+                .sorted(Map.Entry.comparingByKey()).toList()) {
+            String source = entry.getValue().sourcePackId() + " (" + entry.getKey() + ")";
             try (Reader reader = entry.getValue().openAsReader()) {
-                definitions.put(entry.getKey(), JsonParser.parseReader(reader));
+                definitions.put(source, JsonParser.parseReader(reader));
             } catch (IOException | RuntimeException exception) {
-                throw new IllegalStateException("Could not load quest section " + entry.getKey(), exception);
+                failures.put(source, failureMessage(exception));
             }
         }
 
-        return decodeSections(definitions, registryLookup);
+        return decodeSections(definitions, failures, registryLookup);
     }
 }

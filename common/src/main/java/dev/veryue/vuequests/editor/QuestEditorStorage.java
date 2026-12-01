@@ -6,26 +6,29 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.annotations.SerializedName;
+import dev.veryue.vuequests.VeryUEMod;
 import dev.veryue.vuequests.config.QuestLoaderMode;
 import dev.veryue.vuequests.data.quest.FlatFileQuestLoader;
 import dev.veryue.vuequests.data.quest.QuestConfigStorage;
+import dev.veryue.vuequests.data.quest.QuestSectionVersions;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.HashSet;
@@ -33,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 public class QuestEditorStorage {
@@ -45,6 +49,7 @@ public class QuestEditorStorage {
 
     public static final String PACK_NAME = "vuequests-editor";
     public static final String PACK_ID = "file/" + PACK_NAME;
+    static final AtomicBoolean WRITING = new AtomicBoolean();
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private final Path root;
     private final QuestLoaderMode mode;
@@ -57,6 +62,23 @@ public class QuestEditorStorage {
         this.mode = mode;
         root = (mode == QuestLoaderMode.CONFIG_BASED ? directory : directory.resolve(PACK_NAME))
                 .toAbsolutePath().normalize();
+    }
+
+    public static QuestEditorStorage forServer(MinecraftServer server) {
+        QuestLoaderMode mode = VeryUEMod.INSTANCE.getServerConfig().questLoader();
+        Path directory = mode == QuestLoaderMode.CONFIG_BASED ? VeryUEMod.INSTANCE.getQuestConfigDirectory()
+                : server.getWorldPath(LevelResource.DATAPACK_DIR);
+        return new QuestEditorStorage(directory, mode);
+    }
+
+    public List<String> packsToReload(MinecraftServer server) {
+        List<String> packs = new ArrayList<>(server.getPackRepository().getSelectedIds());
+        if (mode == QuestLoaderMode.DATAPACK_BASED) {
+            server.getPackRepository().reload();
+            packs.remove(PACK_ID);
+            packs.add(PACK_ID); // make sure its last in list
+        }
+        return packs;
     }
 
     public Document read(ResourceManager resources) {
@@ -114,8 +136,7 @@ public class QuestEditorStorage {
             new QuestConfigStorage(root).save(sections);
             return;
         }
-        Files.createDirectories(root);
-        write(root.resolve("pack.mcmeta"), new Metadata(new Pack(SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "VeryUE Quests editor")));
+        writePackMetadata();
 
         Set<UUID> present = new HashSet<>();
         Set<Path> desired = new HashSet<>();
@@ -126,7 +147,9 @@ public class QuestEditorStorage {
             ResourceLocation source = previous.sources().getOrDefault(id,
                     ResourceLocation.fromNamespaceAndPath("vuequests", "vuequests/sections/editor_" + id + ".json"));
             Path target = sectionPath(source);
-            write(target, section);
+            if (QuestSectionVersions.current(section)) {
+                write(target, section);
+            }
             desired.add(target);
         }
 
@@ -140,6 +163,7 @@ public class QuestEditorStorage {
                 // Disabled overrides prevent a deleted bundled quest section from reappearing on reload.
                 JsonObject tombstone = definition.deepCopy();
                 tombstone.addProperty("disabled", true);
+                tombstone.addProperty(QuestSectionVersions.FIELD, QuestSectionVersions.CURRENT);
                 tombstone.add("quests", new JsonArray());
                 Path target = sectionPath(source);
                 write(target, tombstone);
@@ -159,6 +183,14 @@ public class QuestEditorStorage {
         write(root.resolve("editor-state.json"), new State(new java.util.TreeSet<>(deleted)));
     }
 
+    private void writePackMetadata() throws IOException {
+        write(root.resolve("pack.mcmeta"), packMetadata());
+    }
+
+    private Metadata packMetadata() {
+        return new Metadata(new Pack(SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "VeryUE Quests editor"));
+    }
+
     private Path sectionPath(ResourceLocation location) {
         Path path = root.resolve("data").resolve(location.getNamespace()).resolve(location.getPath()).normalize();
         if (!path.startsWith(root.resolve("data")) || !location.getPath().startsWith("vuequests/sections/")
@@ -169,17 +201,6 @@ public class QuestEditorStorage {
     }
 
     private void write(Path path, Object json) throws IOException {
-        Files.createDirectories(path.getParent());
-        Path temporary = Files.createTempFile(path.getParent(), "editor-", ".tmp");
-        try {
-            Files.writeString(temporary, JSON.toJson(json) + "\n", StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        QuestConfigStorage.writeFiles(Map.of(path, JSON.toJson(json) + "\n"));
     }
 }

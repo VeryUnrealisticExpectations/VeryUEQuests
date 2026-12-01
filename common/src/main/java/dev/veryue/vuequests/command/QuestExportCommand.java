@@ -36,6 +36,9 @@ public class QuestExportCommand {
                             Path directory = VeryUEMod.INSTANCE.getQuestConfigDirectory();
                             QuestData data = QuestReloadDelegate.INSTANCE.getData();
                             try {
+                                if (!QuestReloadDelegate.INSTANCE.getResult().available()) {
+                                    throw new IllegalStateException("Fix the quest sections listed in the server log and run /vuequests reload.");
+                                }
                                 new QuestConfigStorage(directory).export(data, source.getServer().registryAccess());
                             } catch (IOException | RuntimeException exception) {
                                 LOGGER.error("Could not export VUE Quests to {}", directory, exception);

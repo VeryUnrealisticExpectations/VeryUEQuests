@@ -82,6 +82,7 @@ public class NeoForgePlatformHelper implements PlatformHelper {
     private void onNewRegistry(NewRegistryEvent event) {
         event.register(VeryUERegistries.REWARD_TYPES);
         event.register(VeryUERegistries.QUEST_OBJECTIVE_TYPES);
+        event.register(VeryUERegistries.CRITERIA_TYPES);
     }
 
     private void onRegister(RegisterEvent event) {

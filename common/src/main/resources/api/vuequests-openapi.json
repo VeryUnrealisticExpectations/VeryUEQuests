@@ -110,8 +110,9 @@
                   {
                     "type": "vuequests:collect_item",
                     "count": 5,
-                    "item": {
-                      "id": "minecraft:oak_log"
+                    "criteria": {
+                      "type": "exact",
+                      "value": "minecraft:oak_log"
                     }
                   }
                 ],
@@ -201,8 +202,9 @@
                       {
                         "type": "vuequests:collect_item",
                         "count": 5,
-                        "item": {
-                          "id": "minecraft:oak_log"
+                        "criteria": {
+                          "type": "exact",
+                          "value": "minecraft:oak_log"
                         }
                       }
                     ]
@@ -222,8 +224,9 @@
                       {
                         "type": "vuequests:collect_item",
                         "count": 128,
-                        "item": {
-                          "id": "minecraft:cobblestone"
+                        "criteria": {
+                          "type": "exact",
+                          "value": "minecraft:cobblestone"
                         }
                       }
                     ],
@@ -437,8 +440,11 @@
                 "objectives": [
                   {
                     "type": "vuequests:entity",
-                    "entity": "minecraft:zombie",
-                    "count": 150
+                    "count": 150,
+                    "criteria": {
+                      "type": "exact",
+                      "value": "minecraft:zombie"
+                    }
                   }
                 ]
               }
@@ -1275,6 +1281,83 @@
           "id"
         ]
       },
+      "Criterion": {
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "description": "Registry-dispatched objective criterion. Each node evaluates one candidate. Groups can nest to a maximum total depth of 16.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Built-ins are exact, namespace, tag, durability, data_component, enchantment_tag, and, or, and not. Supported types depend on the objective."
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "Registry ID (exact), namespace, tag ID, or enchantment tag ID. Tags may start with #."
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/Criterion"
+                },
+                "description": "Children of and, or, or not. A not group succeeds when none match."
+              },
+              {
+                "type": "object",
+                "description": "For durability, supply min or max remaining percentage. min_inclusive and max_inclusive default to true.",
+                "properties": {
+                  "min": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "min_inclusive": {
+                    "type": "boolean"
+                  },
+                  "max_inclusive": {
+                    "type": "boolean"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "min"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "max"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "description": "Omit equals to check presence. The registered component codec controls the equals value.",
+                "properties": {
+                  "component": {
+                    "type": "string"
+                  },
+                  "equals": {}
+                },
+                "required": [
+                  "component"
+                ]
+              }
+            ]
+          }
+        }
+      },
       "Objective": {
         "type": "object",
         "properties": {
@@ -1287,24 +1370,15 @@
             "format": "uuid",
             "description": "Generated if omitted."
           },
-          "item": {
-            "$ref": "#/components/schemas/ItemStack"
-          },
-          "entity": {
-            "type": "string",
-            "description": "For vuequests:entity: a loaded minecraft:entity_type ID."
-          },
-          "advancement": {
-            "type": "string",
-            "description": "For vuequests:advancement: a datapack advancement ID.",
-            "example": "minecraft:story/mine_stone"
+          "criteria": {
+            "$ref": "#/components/schemas/Criterion"
           },
           "count": {
             "type": "integer",
             "format": "int32",
             "minimum": 1,
             "maximum": 2147483647,
-            "description": "Target quantity for collect_item, submit_item, entity or statistic objectives. Item objectives default to legacy item.count when present, otherwise 1; entity and statistic default to 1."
+            "description": "Target quantity for collect_item, submit_item, entity or statistic objectives. Defaults to 1."
           },
           "levels": {
             "type": "integer",
@@ -1313,25 +1387,9 @@
             "maximum": 2147483647,
             "description": "Required player level for vuequests:experience_levels. XP is not consumed."
           },
-          "dimension": {
-            "type": "string",
-            "description": "Loaded dimension ID for travel_dimension and travel_coordinates."
-          },
-          "biome": {
-            "type": "string",
-            "description": "Loaded minecraft:worldgen/biome registry ID for travel_biome."
-          },
-          "structure": {
-            "type": "string",
-            "description": "Loaded minecraft:worldgen/structure registry ID for travel_structure."
-          },
           "stat_type": {
             "type": "string",
             "description": "Loaded minecraft:stat_type registry ID for statistic objectives, for example minecraft:custom."
-          },
-          "statistic": {
-            "type": "string",
-            "description": "Value ID from the selected stat_type registry, for example minecraft:jump for minecraft:custom."
           },
           "min_x": {
             "type": "integer",
@@ -1362,7 +1420,7 @@
           "type"
         ],
         "additionalProperties": true,
-        "description": "Dispatched to the registered objective codec. collect_item and submit_item require item; entity requires entity; advancement requires advancement; experience_levels requires levels. Travel objectives require dimension, biome or structure; travel_coordinates requires dimension and all six inclusive integer bounds with minima at most maxima. statistic requires stat_type and statistic. acknowledgement has no target fields and completes on a server-validated click. Discover full built-in and extension schemas through /check/objectives."
+        "description": "Collect, submit, slay, advancement, statistic and travel objectives require criteria. Statistics also require stat_type. Coordinate travel requires all six inclusive integer bounds. Experience levels require levels. Acknowledgment completes on a server-validated click. Discover target-specific schemas through /check/objectives."
       },
       "Reward": {
         "type": "object",
@@ -1815,6 +1873,13 @@
       "Section": {
         "type": "object",
         "properties": {
+          "data_version": {
+            "type": "integer",
+            "enum": [
+              1
+            ],
+            "description": "Current version of the section file format."
+          },
           "section_id": {
             "type": "string",
             "format": "uuid"
@@ -1845,6 +1910,7 @@
           }
         },
         "required": [
+          "data_version",
           "section_id",
           "name",
           "icon",

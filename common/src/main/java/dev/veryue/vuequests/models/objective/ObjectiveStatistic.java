@@ -1,14 +1,18 @@
 package dev.veryue.vuequests.models.objective;
 
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.veryue.vuequests.models.ObjectiveContext;
 import dev.veryue.vuequests.models.QuestObjectiveProgress;
 import dev.veryue.vuequests.models.User;
+import dev.veryue.vuequests.models.criteria.Criteria;
+import dev.veryue.vuequests.models.criteria.CriteriaTarget;
 import dev.veryue.vuequests.registry.QuestObjectiveTypes;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
@@ -27,12 +31,27 @@ public class ObjectiveStatistic extends CountedQuestObjective<Stat<?>> {
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(ObjectiveStatistic::getCount)
     ).apply(instance, ObjectiveStatistic::new));
 
+    private final Criteria<ResourceLocation> criteria;
+
     private static <T> MapCodec<Stat<T>> statValueCodec(StatType<T> type) {
-        return type.getRegistry().byNameCodec().xmap(type::get, Stat::getValue).fieldOf("statistic");
+        return Criteria.exactIdCodec(CriteriaTarget.STATISTIC).comapFlatMap(id -> type.getRegistry().getOptional(id)
+                        .map(value -> DataResult.success(type.get(value)))
+                        .orElseGet(() -> DataResult.error(() -> "Unknown value " + id + " for " + type)),
+                statistic -> type.getRegistry().getKey(statistic.getValue())).fieldOf("criteria");
     }
 
     public ObjectiveStatistic(UUID objectiveId, Stat<?> statistic, int count) {
         super(objectiveId, statistic, count);
+        criteria = Criteria.exact(CriteriaTarget.STATISTIC, valueId(statistic));
+    }
+
+    private static <T> ResourceLocation valueId(Stat<T> statistic) {
+        return statistic.getType().getRegistry().getKey(statistic.getValue());
+    }
+
+    @Override
+    public Criteria<ResourceLocation> getCriteria() {
+        return criteria;
     }
 
     @Override
@@ -49,7 +68,7 @@ public class ObjectiveStatistic extends CountedQuestObjective<Stat<?>> {
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<Stat<?>, Integer> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
         Stat<?> changed = context.getParamOrNull(ObjectiveContext.STATISTIC);
-        if (player != null && (changed == null || changed.equals(getValue()))) {
+        if (player != null && (changed == null || (changed.getType() == getValue().getType() && criteria.meetsCriteria(valueId(changed))))) {
             progress.setCurrentProgress(Math.max(getProgressCount(progress.getCurrentProgress()), Math.min(getCount(), player.getStats().getValue(getValue()))));
         }
     }

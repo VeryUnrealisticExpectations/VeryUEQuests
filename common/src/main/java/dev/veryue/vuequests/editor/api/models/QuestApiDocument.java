@@ -2,6 +2,8 @@ package dev.veryue.vuequests.editor.api.models;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.veryue.vuequests.data.quest.QuestSectionDataFixer;
+import dev.veryue.vuequests.data.quest.QuestSectionVersions;
 import dev.veryue.vuequests.editor.api.QuestApiException;
 import dev.veryue.vuequests.models.quest.Quest;
 import dev.veryue.vuequests.models.quest.Section;
@@ -28,7 +30,7 @@ public class QuestApiDocument {
             originals.put(id, json);
             String mod = Section.MOD_LOADED_CODEC.codec().parse(ops, json).getOrThrow(IllegalArgumentException::new);
             if (mod.isEmpty() || isModLoaded.test(mod)) {
-                sections.put(id, Section.CODEC.parse(ops, json).getOrThrow(IllegalArgumentException::new));
+                sections.put(id, QuestSectionVersions.CODEC.parse(ops, QuestSectionDataFixer.upgrade(json)).getOrThrow(IllegalArgumentException::new));
             }
         }
     }
@@ -97,7 +99,7 @@ public class QuestApiDocument {
     public List<JsonObject> encode() {
         Map<UUID, JsonObject> result = new LinkedHashMap<>(originals);
         for (UUID id : changed) {
-            result.put(id, Section.CODEC.encodeStart(ops, sections.get(id)).getOrThrow(IllegalArgumentException::new).getAsJsonObject());
+            result.put(id, QuestSectionVersions.encode(ops, sections.get(id)));
         }
         return List.copyOf(result.values());
     }

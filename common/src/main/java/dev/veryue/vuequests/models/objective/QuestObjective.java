@@ -5,15 +5,19 @@ import dev.veryue.vuequests.VeryUERegistries;
 import dev.veryue.vuequests.models.ObjectiveContext;
 import dev.veryue.vuequests.models.QuestObjectiveProgress;
 import dev.veryue.vuequests.models.User;
+import dev.veryue.vuequests.models.criteria.Criteria;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 public abstract class QuestObjective<T, TYPE> {
@@ -45,6 +49,26 @@ public abstract class QuestObjective<T, TYPE> {
 
     public ItemStack getIconStack() {
         return new ItemStack(Items.PAPER);
+    }
+
+    public List<ItemStack> getIconStacks() {
+        return List.of(getIconStack());
+    }
+
+    protected static ItemStack exactItemStack(Criteria<ItemStack> criteria) {
+        ResourceLocation id = criteria.exactId();
+        return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    protected List<ItemStack> matchingItemIcons(Criteria<ItemStack> criteria) {
+        if (criteria.exactId() != null) {
+            return List.of(getIconStack());
+        }
+        List<ItemStack> matching = BuiltInRegistries.ITEM.stream()
+                .map(Item::getDefaultInstance)
+                .filter(stack -> !stack.isEmpty() && criteria.meetsCriteria(stack))
+                .toList();
+        return matching.isEmpty() ? List.of(getIconStack()) : matching;
     }
 
     public Component getActionText() {
@@ -90,6 +114,16 @@ public abstract class QuestObjective<T, TYPE> {
 
     public T getValue() {
         return value;
+    }
+
+    @Nullable
+    public Criteria<?> getCriteria() {
+        return null;
+    }
+
+    public boolean hasBroadCriteria() {
+        Criteria<?> criteria = getCriteria();
+        return criteria != null && criteria.exactId() == null;
     }
 
     public boolean requiresInteraction() {

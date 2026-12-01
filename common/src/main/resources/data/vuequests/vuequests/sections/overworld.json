@@ -1,4 +1,5 @@
 {
+  "data_version": 1,
   "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
   "name": {
     "translate": "screen.vuequests.unnamed_section"
@@ -28,7 +29,10 @@
         {
           "type": "vuequests:travel_dimension",
           "objective_id": "3ba6b5a4-9d28-56a4-bea4-199acee5dc0e",
-          "dimension": "minecraft:overworld"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:overworld"
+          }
         }
       ],
       "rewards": [],
@@ -48,7 +52,7 @@
         "subtitle": "",
         "description": "",
         "icon": "minecraft:iron_pickaxe",
-        "tooltip": "Carry an unused iron pickaxe and iron axe.",
+        "tooltip": "Carry an iron pickaxe and iron axe.",
         "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
       },
       "objectives": [
@@ -56,16 +60,18 @@
           "type": "vuequests:collect_item",
           "objective_id": "0ad95a13-5f8e-5bba-9246-83b3a807e7a7",
           "count": 1,
-          "item": {
-            "id": "minecraft:iron_pickaxe"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:iron_pickaxe"
           }
         },
         {
           "type": "vuequests:collect_item",
           "objective_id": "e3094fcc-886a-539b-9e46-93066ff368b8",
           "count": 1,
-          "item": {
-            "id": "minecraft:iron_axe"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:iron_axe"
           }
         }
       ],
@@ -91,21 +97,30 @@
         "y": -240
       },
       "display": {
-        "title": {
-          "translate": "screen.vuequests.unnamed_quest"
-        },
+        "title": "Cobblestone Collection",
         "subtitle": "",
-        "description": "",
-        "icon": "minecraft:stone",
-        "tooltip": "Mine 128 stone blocks in total.",
+        "description": "Gather 128 blocks total. Cobblestone and Cobbled Deepslate both count. Open the quest book with the blocks in your inventory to record your progress.",
+        "icon": "minecraft:cobblestone",
+        "tooltip": "Collect 128 blocks of Cobblestone or Cobbled Deepslate in any combination.",
         "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
       },
       "objectives": [
         {
-          "type": "vuequests:statistic",
-          "objective_id": "3961cba8-8ab2-528c-9303-3488d989d7e5",
-          "stat_type": "minecraft:mined",
-          "statistic": "minecraft:stone",
+          "type": "vuequests:collect_item",
+          "objective_id": "17fc3d33-72c6-4bc7-81ad-0484493e29b0",
+          "criteria": {
+            "type": "or",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:cobblestone"
+              },
+              {
+                "type": "exact",
+                "value": "minecraft:cobbled_deepslate"
+              }
+            ]
+          },
           "count": 128
         }
       ],
@@ -137,7 +152,7 @@
         "subtitle": "",
         "description": "",
         "icon": "minecraft:diamond_pickaxe",
-        "tooltip": "Carry an unused diamond pickaxe.",
+        "tooltip": "Carry a diamond pickaxe.",
         "background_sprite": "vuequests:quest_backgrounds/background_icon_four_point_star"
       },
       "objectives": [
@@ -145,8 +160,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "d635a4ed-c0c7-522a-a386-b15baaa8a288",
           "count": 1,
-          "item": {
-            "id": "minecraft:diamond_pickaxe"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:diamond_pickaxe"
           }
         }
       ],
@@ -183,7 +199,10 @@
           "type": "vuequests:statistic",
           "objective_id": "7bfc4f0e-a176-5a8a-8d40-d60be1f56e23",
           "stat_type": "minecraft:custom",
-          "statistic": "minecraft:enchant_item",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:enchant_item"
+          },
           "count": 1
         }
       ],
@@ -258,7 +277,10 @@
           "type": "vuequests:statistic",
           "objective_id": "282fdf64-273b-53be-8945-2301e2ee56ab",
           "stat_type": "minecraft:custom",
-          "statistic": "minecraft:animals_bred",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:animals_bred"
+          },
           "count": 4
         }
       ],
@@ -298,7 +320,10 @@
           "type": "vuequests:statistic",
           "objective_id": "48718b6a-7d8e-55a9-8ca4-c45540670f07",
           "stat_type": "minecraft:custom",
-          "statistic": "minecraft:fish_caught",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:fish_caught"
+          },
           "count": 8
         }
       ],
@@ -338,7 +363,10 @@
           "type": "vuequests:statistic",
           "objective_id": "f5ac5c16-39aa-5db3-b6dd-c164d6ad5435",
           "stat_type": "minecraft:crafted",
-          "statistic": "minecraft:bread",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:bread"
+          },
           "count": 12
         }
       ],
@@ -378,8 +406,9 @@
           "type": "vuequests:submit_item",
           "objective_id": "cf3e4dd6-b81d-53e7-82ba-4d4c228158eb",
           "count": 16,
-          "item": {
-            "id": "minecraft:bread"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:bread"
           }
         }
       ],
@@ -419,7 +448,10 @@
           "type": "vuequests:statistic",
           "objective_id": "ff72213d-8859-5ece-9a25-28ec48a7480e",
           "stat_type": "minecraft:custom",
-          "statistic": "minecraft:traded_with_villager",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:traded_with_villager"
+          },
           "count": 8
         }
       ],
@@ -455,17 +487,26 @@
         {
           "type": "vuequests:travel_biome",
           "objective_id": "f42bfef1-54e6-5681-a58e-067a0cf5d6a0",
-          "biome": "minecraft:plains"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:plains"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "060146f9-5715-531a-87e4-40f48ebfd8f1",
-          "biome": "minecraft:forest"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:forest"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "71ff6135-e49e-57aa-8619-1197e58bddf7",
-          "biome": "minecraft:desert"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:desert"
+          }
         }
       ],
       "rewards": [
@@ -503,7 +544,10 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "dd91dfa8-9424-5373-aeb1-6fc83e09c8e0",
-          "structure": "minecraft:village_plains"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:village_plains"
+          }
         }
       ],
       "rewards": [
@@ -541,12 +585,18 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "acdc0440-8372-5510-b1e7-34cd987e3785",
-          "structure": "minecraft:monument"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:monument"
+          }
         },
         {
           "type": "vuequests:entity",
           "objective_id": "3c6e997a-363b-57fa-b426-ac9ac3ad0b26",
-          "entity": "minecraft:elder_guardian",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:elder_guardian"
+          },
           "count": 3
         }
       ],
@@ -582,19 +632,28 @@
         {
           "type": "vuequests:entity",
           "objective_id": "c0c85191-7f5b-5504-9309-f89c62ab507c",
-          "entity": "minecraft:zombie",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:zombie"
+          },
           "count": 5
         },
         {
           "type": "vuequests:entity",
           "objective_id": "aa14eb4a-3c78-5ff5-8e85-cc617b2649a9",
-          "entity": "minecraft:skeleton",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:skeleton"
+          },
           "count": 5
         },
         {
           "type": "vuequests:entity",
           "objective_id": "1f190fc9-64ae-55b6-b70b-4b77d9219784",
-          "entity": "minecraft:spider",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:spider"
+          },
           "count": 5
         }
       ],
@@ -633,12 +692,18 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "b2a97a54-de28-53af-970c-ec290b7d8583",
-          "structure": "minecraft:pillager_outpost"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:pillager_outpost"
+          }
         },
         {
           "type": "vuequests:entity",
           "objective_id": "909f88be-52c0-5bdc-af83-2caf1c16f420",
-          "entity": "minecraft:pillager",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:pillager"
+          },
           "count": 5
         }
       ],
@@ -674,7 +739,10 @@
         {
           "type": "vuequests:entity",
           "objective_id": "c03e67c2-f258-5cf5-ada4-3e2b4e74ec3d",
-          "entity": "minecraft:wither",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:wither"
+          },
           "count": 1
         }
       ],
@@ -712,7 +780,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "1dba25af-cc22-5c5a-b145-3a157ce3fe23",
-          "advancement": "minecraft:nether/create_beacon"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether/create_beacon"
+          }
         }
       ],
       "rewards": [
@@ -750,7 +821,10 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "850f8b56-e144-589b-8b41-d18df40cb45e",
-          "structure": "minecraft:stronghold"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:stronghold"
+          }
         }
       ],
       "rewards": [
@@ -788,7 +862,10 @@
         {
           "type": "vuequests:travel_coordinates",
           "objective_id": "7bcabf3e-7bac-5077-8c2c-402861889067",
-          "dimension": "minecraft:overworld",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:overworld"
+          },
           "min_x": 0,
           "min_y": -2147483648,
           "min_z": 0,

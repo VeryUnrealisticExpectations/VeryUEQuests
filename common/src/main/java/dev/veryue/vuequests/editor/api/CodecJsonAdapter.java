@@ -9,6 +9,7 @@ import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.mojang.serialization.Codec;
+import dev.veryue.vuequests.data.quest.QuestObjectiveCriteriaFix;
 import net.minecraft.resources.RegistryOps;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -61,10 +62,19 @@ public class CodecJsonAdapter<T> extends TypeAdapter<T> {
             throw new JsonParseException("Supply a canonical " + generatedId + " UUID.");
         }
         String type = fields.get("type").getAsString();
+        if (generatedId.equals("objective_id")) {
+            String previous = QuestObjectiveCriteriaFix.previousTargetField(type);
+            if (previous != null && fields.has(previous)) {
+                throw new JsonParseException("Use criteria in place of " + previous + " for " + type + ".");
+            }
+            if (previous != null && fields.has("count")) {
+                strictInteger(fields.get("count"), "count", 1, Integer.MAX_VALUE);
+            }
+        }
         if (type.equals("vuequests:experience") && fields.has("experience")) {
             strictInteger(fields.get("experience"), "experience", Integer.MIN_VALUE, Integer.MAX_VALUE);
         }
-        if ((type.equals("vuequests:collect_item") || type.equals("vuequests:item")) && fields.has("item") && fields.get("item").isJsonObject()) {
+        if (type.equals("vuequests:item") && fields.has("item") && fields.get("item").isJsonObject()) {
             JsonObject stack = fields.getAsJsonObject("item");
             if (stack.has("count")) {
                 // ItemStack.CODEC defaults invalid counts to one, so reject them before native decoding.

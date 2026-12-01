@@ -11,6 +11,7 @@ import dev.veryue.vuequests.models.quest.Quest;
 import dev.veryue.vuequests.models.reward.RewardItem;
 import dev.veryue.vuequests.models.reward.RewardType;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -61,7 +62,7 @@ public class LinearQuestDetails extends AbstractScrollWidget {
     private List<FormattedCharSequence> title = List.of();
     private List<FormattedCharSequence> description = List.of();
     private List<List<FormattedCharSequence>> actions = List.of();
-    private List<ItemStack> objectiveIcons = List.of();
+    private List<List<ItemStack>> objectiveIcons = List.of();
     private List<ItemStack> rewardIcons = List.of();
     private int[] objectiveOffsets = new int[0];
     private boolean progressBelow;
@@ -97,7 +98,7 @@ public class LinearQuestDetails extends AbstractScrollWidget {
             rewardScales.keySet().retainAll(quest.rewards().stream().map(RewardType::getRewardId).collect(Collectors.toSet()));
         }
         setMessage(quest == null ? Component.translatable("screen.vuequests.no_available_quests") : quest.display().title());
-        objectiveIcons = quest == null ? List.of() : quest.objectives().stream().map(QuestObjective::getIconStack).toList();
+        objectiveIcons = quest == null ? List.of() : quest.objectives().stream().map(QuestObjective::getIconStacks).toList();
         rewardIcons = quest == null ? List.of() : quest.rewards().stream().map(RewardType::getIconStack).toList();
         fit(getWidth(), getHeight());
     }
@@ -367,6 +368,7 @@ public class LinearQuestDetails extends AbstractScrollWidget {
         if (actions.isEmpty()) {
             graphics.drawCenteredString(font, NONE, x + width / 2, top, 0xFFAAAAAA);
         }
+        long timeMillis = Util.getMillis();
         for (int i = 0; i < actions.size(); i++) {
             int y = top + objectiveOffsets[i];
             if (!visibleRow(y, top + objectiveOffsets[i + 1])) {
@@ -374,7 +376,7 @@ public class LinearQuestDetails extends AbstractScrollWidget {
             }
             QuestObjective<?, ?> objective = quest.objectives().get(i);
             RenderAnimation animation = objectiveInsets.computeIfAbsent(objective.getObjectiveId(), id -> new RenderAnimation(0));
-            ItemStack icon = objectiveIcons.get(i);
+            ItemStack icon = ClientRenderUtil.cyclingItemIcon(objectiveIcons.get(i), timeMillis);
             List<FormattedCharSequence> lines = actions.get(i);
             boolean inset = hoveredObjective == i || (isFocused() && keyboardAction == i);
             ClientRenderUtil.renderInset(graphics.pose(), animation, inset, OBJECTIVE_INSET, INSET_DURATION_MS, amount -> {
@@ -431,6 +433,17 @@ public class LinearQuestDetails extends AbstractScrollWidget {
 
     private void renderHover(GuiGraphics graphics, int mouseX, int mouseY) {
         LinearQuestDetailPart hovered = interactivePartAt(mouseX, mouseY);
+        int objective = hovered == LinearQuestDetailPart.OBJECTIVES_LIST ? objectiveAt(mouseY) : -1;
+        if (objective >= 0) {
+            QuestObjective<?, ?> value = quest.objectives().get(objective);
+            int iconX = partX(LinearQuestDetailPart.OBJECTIVES_LIST);
+            int iconY = partY(LinearQuestDetailPart.OBJECTIVES_LIST) + objectiveOffsets[objective];
+            if (value.hasBroadCriteria() && mouseX >= iconX && mouseX < iconX + ICON && mouseY >= iconY && mouseY < iconY + ICON) {
+                Component tooltip = Component.empty().append(value.getActionText()).append("\n")
+                        .append(value.getProgressText(ClientQuestData.getUser()));
+                graphics.renderTooltip(font, font.split(tooltip, 210), mouseX, mouseY);
+            }
+        }
         int reward = hovered == LinearQuestDetailPart.REWARDS_LIST ? rewardAt(mouseX, mouseY) : -1;
         if (reward >= 0) {
             RewardType<?> value = quest.rewards().get(reward);

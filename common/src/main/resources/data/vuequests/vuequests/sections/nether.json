@@ -1,4 +1,5 @@
 {
+  "data_version": 1,
   "section_id": "2050e2df-3fca-59c4-807f-9e98b461110c",
   "name": {
     "translate": "screen.vuequests.unnamed_section"
@@ -28,7 +29,10 @@
         {
           "type": "vuequests:travel_dimension",
           "objective_id": "27263a89-18a0-5c55-a70d-60a7d89202ea",
-          "dimension": "minecraft:the_nether"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:the_nether"
+          }
         }
       ],
       "rewards": [
@@ -61,27 +65,42 @@
         {
           "type": "vuequests:travel_biome",
           "objective_id": "506c539c-023d-58e0-a1d0-21e3b516bb51",
-          "biome": "minecraft:nether_wastes"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether_wastes"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "5b7552df-fb8b-581c-a241-47c510b88643",
-          "biome": "minecraft:crimson_forest"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:crimson_forest"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "9ab0cfb6-64dd-53b6-8f8e-ae0e3aeb74ef",
-          "biome": "minecraft:warped_forest"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:warped_forest"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "57933382-e759-5880-a459-c0df005cc622",
-          "biome": "minecraft:soul_sand_valley"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:soul_sand_valley"
+          }
         },
         {
           "type": "vuequests:travel_biome",
           "objective_id": "b9d6f671-db6f-509f-bb79-2158bfc975c9",
-          "biome": "minecraft:basalt_deltas"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:basalt_deltas"
+          }
         }
       ],
       "rewards": [
@@ -119,7 +138,10 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "1180bb14-ce4a-5353-ae47-4a70ea565542",
-          "structure": "minecraft:fortress"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:fortress"
+          }
         }
       ],
       "rewards": [
@@ -157,7 +179,10 @@
         {
           "type": "vuequests:entity",
           "objective_id": "85d99d44-678b-55d4-9b4a-999b775e226b",
-          "entity": "minecraft:blaze",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:blaze"
+          },
           "count": 5
         }
       ],
@@ -196,7 +221,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "b05dfa10-2be4-5520-895e-842c3d874a54",
-          "advancement": "minecraft:nether/brew_potion"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether/brew_potion"
+          }
         }
       ],
       "rewards": [
@@ -235,8 +263,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "5c7e87b1-34da-5d2d-adce-2f785cb077da",
           "count": 3,
-          "item": {
-            "id": "minecraft:wither_skeleton_skull"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:wither_skeleton_skull"
           }
         }
       ],
@@ -272,7 +301,10 @@
         {
           "type": "vuequests:travel_structure",
           "objective_id": "604f3c28-7a11-5ac2-aec5-eddd899b2cdb",
-          "structure": "minecraft:bastion_remnant"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:bastion_remnant"
+          }
         }
       ],
       "rewards": [
@@ -307,7 +339,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "2a957596-2032-53d2-a964-3da7ca690f0b",
-          "advancement": "minecraft:nether/distract_piglin"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether/distract_piglin"
+          }
         }
       ],
       "rewards": [
@@ -345,7 +380,10 @@
         {
           "type": "vuequests:entity",
           "objective_id": "0fb62720-aa5e-59ef-947b-3273780c61fe",
-          "entity": "minecraft:ghast",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:ghast"
+          },
           "count": 3
         }
       ],
@@ -384,7 +422,10 @@
         {
           "type": "vuequests:entity",
           "objective_id": "341ec4c0-a32a-52f9-8770-87318fd92c52",
-          "entity": "minecraft:hoglin",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:hoglin"
+          },
           "count": 5
         }
       ],
@@ -424,8 +465,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "f3f35fd1-a950-5244-b80c-3e717477dad5",
           "count": 4,
-          "item": {
-            "id": "minecraft:ancient_debris"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:ancient_debris"
           }
         }
       ],
@@ -462,8 +504,9 @@
           "type": "vuequests:collect_item",
           "objective_id": "d20fc82c-6aeb-5ca3-a113-6e4c87bc7462",
           "count": 1,
-          "item": {
-            "id": "minecraft:netherite_ingot"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:netherite_ingot"
           }
         }
       ],
@@ -499,7 +542,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "cce4c1fc-0147-5355-b81d-3843b22b0360",
-          "advancement": "minecraft:nether/charge_respawn_anchor"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether/charge_respawn_anchor"
+          }
         }
       ],
       "rewards": [
@@ -537,7 +583,10 @@
         {
           "type": "vuequests:advancement",
           "objective_id": "642a3056-d12d-5863-ade7-2657b09974cd",
-          "advancement": "minecraft:nether/ride_strider"
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:nether/ride_strider"
+          }
         }
       ],
       "rewards": [

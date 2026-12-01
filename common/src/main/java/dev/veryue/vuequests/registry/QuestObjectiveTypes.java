@@ -6,6 +6,7 @@ import dev.veryue.vuequests.editor.api.models.JsonSchema;
 import dev.veryue.vuequests.editor.api.QuestApiSchemas;
 import dev.veryue.vuequests.VeryUEConstants;
 import dev.veryue.vuequests.VeryUERegistries;
+import dev.veryue.vuequests.models.criteria.CriteriaTarget;
 import dev.veryue.vuequests.models.objective.ObjectiveCollectItem;
 import dev.veryue.vuequests.models.objective.ObjectiveGetAdvancement;
 import dev.veryue.vuequests.models.objective.ObjectiveSlayEntity;
@@ -26,43 +27,42 @@ import java.util.Map;
 public class QuestObjectiveTypes {
 
     public static final QuestObjectiveSerializer<Integer> COLLECT_ITEM = register(ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "collect_item"),
-            ObjectiveCollectItem.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:collect_item", "item",
-                    QuestApiSchemas.itemStack(), "Required item quantity. Defaults to the legacy item.count, then 1."));
+            ObjectiveCollectItem.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:collect_item", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.ITEM), "Required matching item quantity. Defaults to 1."));
     public static final QuestObjectiveSerializer<Integer> ENTITY = register(ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "entity"),
-            ObjectiveSlayEntity.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:entity", "entity",
-                    JsonSchema.type("string").description("Loaded minecraft:entity_type registry ID."),
-                    "Required kills of this entity type. Defaults to 1."));
+            ObjectiveSlayEntity.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:entity", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.ENTITY), "Required kills of matching entities. Defaults to 1."));
     public static final QuestObjectiveSerializer<Boolean> ADVANCEMENT = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "advancement"),
-            ObjectiveGetAdvancement.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:advancement", "advancement",
-                    JsonSchema.type("string").description("Datapack advancement ID, such as minecraft:story/mine_stone.")));
+            ObjectiveGetAdvancement.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:advancement", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.ADVANCEMENT)));
     public static final QuestObjectiveSerializer<Integer> SUBMIT_ITEM = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "submit_item"),
-            ObjectiveSubmitItem.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:submit_item", "item",
-                    QuestApiSchemas.itemStack(), "Total items to submit by clicking. Defaults to item.count, then 1."));
+            ObjectiveSubmitItem.CODEC, Codec.INT, QuestApiSchemas.countedObjective("vuequests:submit_item", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.ITEM), "Total matching items to submit by clicking. Defaults to 1."));
     public static final QuestObjectiveSerializer<Integer> EXPERIENCE_LEVELS = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "experience_levels"),
             ObjectiveExperienceLevels.CODEC, Codec.INT, QuestApiSchemas.objective("vuequests:experience_levels", "levels",
                     JsonSchema.type("integer").minimum(1).maximum(Integer.MAX_VALUE).description("Required player level; does not consume XP.")));
     public static final QuestObjectiveSerializer<Boolean> TRAVEL_DIMENSION = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "travel_dimension"),
-            ObjectiveTravelDimension.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_dimension", "dimension",
-                    JsonSchema.type("string").description("Loaded dimension ID.")));
+            ObjectiveTravelDimension.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_dimension", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.DIMENSION)));
     public static final QuestObjectiveSerializer<Boolean> TRAVEL_BIOME = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "travel_biome"),
-            ObjectiveTravelBiome.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_biome", "biome",
-                    JsonSchema.type("string").description("Loaded minecraft:worldgen/biome registry ID.")));
+            ObjectiveTravelBiome.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_biome", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.BIOME)));
     public static final QuestObjectiveSerializer<Boolean> TRAVEL_COORDINATES = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "travel_coordinates"),
             ObjectiveTravelCoordinates.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_coordinates", Map.of(
-                    "dimension", JsonSchema.type("string").description("Dimension containing the block box."),
+                    "criteria", QuestApiSchemas.criteria(CriteriaTarget.DIMENSION),
                     "min_x", JsonSchema.type("integer"), "min_y", JsonSchema.type("integer"), "min_z", JsonSchema.type("integer"),
                     "max_x", JsonSchema.type("integer"), "max_y", JsonSchema.type("integer"), "max_z", JsonSchema.type("integer")))
                     .description("Inclusive integer block bounds; each minimum must be at most its maximum."));
     public static final QuestObjectiveSerializer<Boolean> TRAVEL_STRUCTURE = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "travel_structure"),
-            ObjectiveTravelStructure.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_structure", "structure",
-                    JsonSchema.type("string").description("Loaded minecraft:worldgen/structure registry ID.")));
+            ObjectiveTravelStructure.CODEC, Codec.BOOL, QuestApiSchemas.objective("vuequests:travel_structure", "criteria",
+                    QuestApiSchemas.criteria(CriteriaTarget.STRUCTURE)));
     public static final QuestObjectiveSerializer<Integer> STATISTIC = register(
             ResourceLocation.fromNamespaceAndPath(VeryUEConstants.MOD_ID, "statistic"),
             ObjectiveStatistic.CODEC, Codec.INT, statisticSchema());
@@ -73,7 +73,7 @@ public class QuestObjectiveTypes {
     private static JsonSchema statisticSchema() {
         JsonSchema schema = QuestApiSchemas.objective("vuequests:statistic", Map.of(
                 "stat_type", JsonSchema.type("string").description("Loaded minecraft:stat_type ID, for example minecraft:custom."),
-                "statistic", JsonSchema.type("string").description("Value ID from the chosen statistic type's registry.")));
+                "criteria", QuestApiSchemas.criteria(CriteriaTarget.STATISTIC)));
         schema.properties.put("count", JsonSchema.type("integer").minimum(1).maximum(Integer.MAX_VALUE).description("Target statistic value; defaults to 1."));
         return schema;
     }

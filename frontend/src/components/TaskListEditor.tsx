@@ -7,6 +7,7 @@ import type { InputDrafts, TaskRow } from '../lib/questWizard.ts'
 import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
 import { JsonField } from './JsonField.tsx'
+import { criteriaTarget, describeCriterion, exactId } from '../lib/criteria.ts'
 
 interface TaskListEditorProps {
   kind: TaskKind
@@ -37,9 +38,9 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
         const quantityId = quantity && taskInputId(key, quantity.field)
         const amountId = taskInputId(key, 'amount')
         const amountText = inputs[amountId] ?? String(task.amount ?? '')
-        const isItem = task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item' || task.type === 'vuequests:item'
+        const isItem = task.type === 'vuequests:item'
         const inlineOnly = task.type === 'vuequests:experience' || task.type === 'vuequests:experience_levels' || task.type === 'vuequests:acknowledgement'
-        const target = taskTarget(task, catalog)
+        const target = taskTarget(kind, task, catalog)
         const label = taskTypeLabel(kind, task.type)
         const changeQuantity = (text: string) => {
           if (!quantity || !quantityId) {
@@ -116,9 +117,9 @@ export function TaskSummary({ kind, rows, catalog, epoch }: Pick<TaskListEditorP
   return <ul className="wizard-summary-tasks">
     {rows.map(({ key, task }) => {
       const quantity = taskQuantity(task)
-      const target = taskTarget(task, catalog)
+      const target = taskTarget(kind, task, catalog)
       const components = task.item?.components
-      const fields = !target && !quantity ? customTaskFields(kind, task) : components
+      const fields = task.criteria ?? (!target && !quantity ? customTaskFields(kind, task) : components)
       return <li key={key}>
         <div className="wizard-summary-task-row">
           <ItemIcon id={taskDisplayIcon(kind, task)} epoch={epoch} />
@@ -128,7 +129,7 @@ export function TaskSummary({ kind, rows, catalog, epoch }: Pick<TaskListEditorP
           {task.type === 'vuequests:attribute' && task.amount !== undefined && <span>+{task.amount}</span>}
         </div>
         {fields && Object.keys(fields).length > 0 && <details className="advanced-fields">
-          <summary>{components ? 'Item components' : 'Custom fields'}</summary>
+          <summary>{task.criteria ? 'Criteria' : components ? 'Item components' : 'Custom fields'}</summary>
           <pre className="wizard-summary-payload">{JSON.stringify(fields, null, 2)}</pre>
         </details>}
       </li>
@@ -152,12 +153,26 @@ export function CustomTaskEditor({ kind, row, catalog, inputs, onInput, onChange
     }} />
 }
 
-function taskTarget(task: Task, catalog: Catalog): string | undefined {
-  if (task.type === 'vuequests:collect_item' || task.type === 'vuequests:submit_item' || task.type === 'vuequests:item') {
-    return catalog.items.find(entry => entry.id === task.item?.id)?.name ?? task.item?.id
+function taskTarget(kind: TaskKind, task: Task, catalog: Catalog): string | undefined {
+  const target = kind === 'objective' ? criteriaTarget(task.type) : undefined
+  const id = exactId(task.criteria)
+  if (task.type === 'vuequests:travel_coordinates') {
+    return `${id || 'Choose dimension'}: (${task.min_x}, ${task.min_y}, ${task.min_z}) to (${task.max_x}, ${task.max_y}, ${task.max_z})`
   }
-  if (task.type === 'vuequests:entity') {
-    return catalog.entities.find(entry => entry.id === task.entity)?.name ?? task.entity
+  if (task.type === 'vuequests:statistic') {
+    return id ? `${task.stat_type} / ${id}` : 'Choose statistic'
+  }
+  if (target === 'item' && id) {
+    return catalog.items.find(entry => entry.id === id)?.name ?? id
+  }
+  if (target === 'entity' && id) {
+    return catalog.entities.find(entry => entry.id === id)?.name ?? id
+  }
+  if (target) {
+    return describeCriterion(task.criteria)
+  }
+  if (task.type === 'vuequests:item') {
+    return catalog.items.find(entry => entry.id === task.item?.id)?.name ?? task.item?.id
   }
   if (task.type === 'vuequests:advancement') {
     return task.advancement || 'Choose advancement'
@@ -167,21 +182,6 @@ function taskTarget(task: Task, catalog: Catalog): string | undefined {
   }
   if (task.type === 'vuequests:command') {
     return task.command || 'Enter command'
-  }
-  if (task.type === 'vuequests:travel_dimension') {
-    return task.dimension || 'Choose dimension'
-  }
-  if (task.type === 'vuequests:travel_biome') {
-    return task.biome || 'Choose biome'
-  }
-  if (task.type === 'vuequests:travel_structure') {
-    return task.structure || 'Choose structure'
-  }
-  if (task.type === 'vuequests:travel_coordinates') {
-    return `${task.dimension}: (${task.min_x}, ${task.min_y}, ${task.min_z}) to (${task.max_x}, ${task.max_y}, ${task.max_z})`
-  }
-  if (task.type === 'vuequests:statistic') {
-    return task.statistic ? `${task.stat_type} / ${task.statistic}` : 'Choose statistic'
   }
   if (task.type === 'vuequests:acknowledgement') {
     return 'Click to acknowledge'

@@ -34,6 +34,8 @@ public class VeryUEQuestsFabricClient implements ClientModInitializer {
                 (payload, context) -> ClientQuestData.setDataStatus(payload.ready(), payload.message()));
         ClientPlayNetworking.registerGlobalReceiver(QuestViewSyncPayload.TYPE,
                 (payload, context) -> ClientQuestData.setQuestView(payload.view()));
+        ClientPlayNetworking.registerGlobalReceiver(QuestAvailabilityPayload.TYPE,
+                (payload, context) -> ClientQuestData.setQuestBookAvailable(payload.available()));
         ClientPlayNetworking.registerGlobalReceiver(QuestSyncPayload.TYPE,
                 (payload, context) -> ClientQuestData.update(payload.sections(), payload.user()));
         ClientPlayNetworking.registerGlobalReceiver(QuestProgressSyncPayload.TYPE,

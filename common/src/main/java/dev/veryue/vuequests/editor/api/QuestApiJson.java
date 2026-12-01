@@ -1,5 +1,7 @@
 package dev.veryue.vuequests.editor.api;
 
+import dev.veryue.vuequests.data.quest.QuestSectionVersions;
+
 import dev.veryue.vuequests.editor.api.models.ListMode;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -24,7 +26,7 @@ public class QuestApiJson {
                 .registerTypeHierarchyAdapter(QuestObjective.class, new CodecJsonAdapter<>(QuestObjective.CODEC, ops, "objective_id"))
                 .registerTypeHierarchyAdapter(RewardType.class, new CodecJsonAdapter<>(RewardType.CODEC, ops, "reward_id"))
                 .registerTypeAdapter(Quest.class, new CodecJsonAdapter<>(Quest.CODEC, ops, null))
-                .registerTypeAdapter(Section.class, new CodecJsonAdapter<>(Section.CODEC, ops, null))
+                .registerTypeAdapter(Section.class, new CodecJsonAdapter<>(QuestSectionVersions.CODEC, ops, null))
                 .create();
     }
 }
