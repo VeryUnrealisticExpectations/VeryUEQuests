@@ -6,12 +6,13 @@ import { attributeAmountInput, integerInput, taskInputId, taskQuantity } from '.
 import type { InputDrafts, TaskRow } from '../lib/questWizard.ts'
 import { ButtonSymbol } from './ButtonSymbol.tsx'
 import { CriteriaSummary } from './CriteriaSummary.tsx'
+import { CriterionPreview } from './CriterionPreview.tsx'
 import { ItemIcon } from './ItemIcon.tsx'
 import { ItemComponentFields } from './ItemComponentFields.tsx'
 import { ValueEditor, ValueSummary } from './ValueEditor.tsx'
 import { valueFields } from '../lib/value.ts'
 import type { OpenPicker } from './ValuePicker.tsx'
-import { criteriaTarget, criterionName, describeCriterion, exactId } from '../lib/criteria.ts'
+import { criteriaTarget, criterionName, describeCriterion, exactId, isGroup } from '../lib/criteria.ts'
 
 interface TaskListEditorProps {
   kind: TaskKind
@@ -67,8 +68,11 @@ export function TaskListEditor({ kind, rows, inputs, catalog, epoch, activeTrigg
             <button type="button" id={targetId} className="wizard-task-target" aria-label={'Edit ' + kind + ' ' + (index + 1) + ': ' + label}
               aria-expanded={inlineOnly ? undefined : activeTrigger === targetId}
               aria-controls={inlineOnly ? undefined : pickerTask ? 'quest-wizard-picker' : 'quest-wizard-panel'} onClick={() => onPick(key)}>
-              <ItemIcon id={taskDisplayIcon(kind, task)} epoch={epoch} />
-              <span><strong>{target || label}</strong>{target && <small>{label}</small>}</span>
+              {kind === 'objective' && task.criteria && isGroup(criterionName(task.criteria.type))
+                ? <CriterionPreview criterion={task.criteria} catalog={catalog} epoch={epoch}
+                    iconFallback={taskDisplayIcon(kind, task)} subtitle={label}/>
+                : <><ItemIcon id={taskDisplayIcon(kind, task)} epoch={epoch} />
+                  <span><strong>{target || label}</strong>{target && <small>{label}</small>}</span></>}
             </button>
             {quantity && quantityId && <label className="field wizard-task-quantity">{quantity.label}
               <input id={quantityId} type="text" inputMode="numeric" value={inputs[quantityId] ?? String(quantity.value)}
@@ -129,7 +133,7 @@ export function TaskSummary({ kind, rows, catalog, epoch }: Pick<TaskListEditorP
           {quantity && <span>{quantity.value}</span>}
           {task.type === 'vuequests:attribute' && task.amount !== undefined && <span>+{task.amount}</span>}
         </div>
-        {criteriaDetails && <CriteriaSummary criterion={criteriaDetails} profiles={catalog.criteria?.componentFields} />}
+        {criteriaDetails && <CriteriaSummary criterion={criteriaDetails} profiles={catalog.criteria?.componentFields} catalog={catalog} />}
         {fields && Object.keys(fields).length > 0 && <details className="advanced-fields">
           <summary>{components ? 'Item components' : 'Custom fields'}</summary>
           <ValueSummary value={fields} />

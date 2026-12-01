@@ -1,13 +1,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type {CSSProperties, MouseEvent, PointerEvent} from 'react'
 import type {ComponentTextContext, Position, Quest, Section} from '../types.ts'
-import {snapQuestPosition} from '../lib/quests.ts'
+import {GRID_SNAP_STEPS, snapQuestPosition} from '../lib/quests.ts'
 import {ComponentText} from './ComponentText.tsx'
 import {DependencyLines} from './DependencyLines.tsx'
 import type {CrossSectionDependency} from './QuestDependencyTooltip.tsx'
 import {QuestNode} from './QuestNode.tsx'
 import {StoneBackdrop} from './StoneBackdrop.tsx'
 import {ButtonSymbol} from './ButtonSymbol.tsx'
+import {GridSnapSlider} from './GridSnapSlider.tsx'
 
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.5, 2]
 const DEFAULT_ZOOM_LEVEL = ZOOM_LEVELS.indexOf(1)
@@ -67,6 +68,21 @@ export function QuestCanvas({
     const [size, setSize] = useState({x: 0, y: 0})
     const [pan, setPan] = useState<Position>({x: 0, y: 0})
     const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM_LEVEL)
+    const [snapStep, setSnapStep] = useState<number>(() => {
+        try {
+            const saved = Number(localStorage.getItem('vuequests.gridSnapStep'))
+            return GRID_SNAP_STEPS.find(step => step === saved) ?? 0
+        } catch {
+            return 0
+        }
+    })
+    useEffect(() => {
+        try {
+            localStorage.setItem('vuequests.gridSnapStep', String(snapStep))
+        } catch {
+            return
+        }
+    }, [snapStep])
     const [handledReveal, setHandledReveal] = useState<QuestReveal>()
     const [mouse, setMouse] = useState<Position>({x: 0, y: 0})
     const [connection, setConnection] = useState<Connection>({active: false, disabled, section: section?.section_id})
@@ -207,10 +223,12 @@ export function QuestCanvas({
     const addAtCenter = () => {
         cancelConnection()
         const center = toWorld({x: size.x / 2, y: size.y / 2})
-        const point = snapQuestPosition(center)
+        const point = snapQuestPosition(center, {}, snapStep)
         const clearance = 56 / CSS_PIXELS_PER_GUI_UNIT
         while (section?.quests.some(quest => Math.abs(quest.position.x - point.x) < clearance
-            && Math.abs(quest.position.y - point.y) < clearance)) point.x += 80 / CSS_PIXELS_PER_GUI_UNIT
+            && Math.abs(quest.position.y - point.y) < clearance)) {
+            point.x += Math.ceil(40 / (snapStep || 1)) * (snapStep || 1)
+        }
         onAdd(point)
     }
     return <main className="quest-canvas" aria-label="Quest canvas" onKeyDown={event => {
@@ -257,7 +275,7 @@ export function QuestCanvas({
                 onMove(current.id!, snapQuestPosition({
                     x: current.origin.x + dx / scale,
                     y: current.origin.y + dy / scale
-                }, event))
+                }, event, snapStep))
             }
         }} onPointerUp={event => finishGesture(event)} onPointerCancel={event => finishGesture(event, true)}
              onLostPointerCapture={event => {
@@ -269,7 +287,7 @@ export function QuestCanvas({
              }}
              onDoubleClick={event => {
                  if (!disabled && !connecting && section && !(event.target as Element).closest('button')) {
-                     onAdd(snapQuestPosition(toWorld(local(event.clientX, event.clientY)), event))
+                     onAdd(snapQuestPosition(toWorld(local(event.clientX, event.clientY)), event, snapStep))
                  }
              }} onKeyDown={event => {
             if ((event.target as Element).closest('.quest-node')) {
@@ -348,6 +366,7 @@ export function QuestCanvas({
                                                 data-testid="canvas-coordinates">X: {format(position.x)}, Y: {format(position.y)}</span><span
             className="spacer"/>
             <span className="canvas-tip">Drag to pan</span>
+            <GridSnapSlider step={snapStep} onChange={setSnapStep}/>
             <button className="mc-button mc-button--gray mc-button--small mc-button--icon" type="button"
                     aria-label="Zoom out" disabled={zoomLevel === 0} onClick={() => zoomAt(-1)}><ButtonSymbol
                 symbol="minus"/></button>

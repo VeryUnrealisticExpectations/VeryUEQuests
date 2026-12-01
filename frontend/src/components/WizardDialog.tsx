@@ -30,7 +30,7 @@ export function WizardDialog<Id extends string>({ title, titleAside, stages, sta
   return <Dialog title={title} titleAside={titleAside} size="wizard" onClose={onClose} onEscape={closePanel ?? onClose}>
     <form className="quest-wizard" noValidate onSubmit={event => {
       event.preventDefault()
-      if (!next && (event.nativeEvent as SubmitEvent).submitter?.id === 'quest-wizard-submit') {
+      if (!picker && !next && (event.nativeEvent as SubmitEvent).submitter?.id === 'quest-wizard-submit') {
         onSubmit()
       }
     }} onKeyDown={event => {
@@ -55,20 +55,8 @@ export function WizardDialog<Id extends string>({ title, titleAside, stages, sta
       </nav>
       <div className="dialog-body wizard-body">
         <div className="wizard-main" hidden={!!picker}>{children}</div>
-        {picker && <section id="quest-wizard-picker" className="wizard-main wizard-picker" role="dialog" aria-modal="true"
-          aria-labelledby="quest-wizard-picker-title" onKeyDown={event => {
-            if (event.key !== 'Tab') {
-              return
-            }
-            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled)')]
-            const start = controls[0]
-            const end = controls.at(-1)
-            if (event.shiftKey ? event.target === start : event.target === end) {
-              event.preventDefault()
-              const next = event.shiftKey ? end : start
-              next?.focus()
-            }
-          }}>
+        {picker && <section id="quest-wizard-picker" className="wizard-main wizard-picker"
+          aria-labelledby="quest-wizard-picker-title">
           <div className="wizard-panel-header">
             <h3 id="quest-wizard-picker-title" tabIndex={-1}>{picker.title}</h3>
             <button type="button" className="mc-button mc-button--icon mc-button--small" aria-label="Close picker" onClick={picker.onClose}><ButtonSymbol symbol="close" /></button>
@@ -86,15 +74,15 @@ export function WizardDialog<Id extends string>({ title, titleAside, stages, sta
           </aside>
         </div>
       </div>
-      <footer className="dialog-footer" inert={!!picker}>
-        {onDelete && <button className="mc-button mc-button--red" type="button" onClick={onDelete}>Delete quest</button>}
+      <footer className="dialog-footer">
+        {onDelete && <button className="mc-button mc-button--red" type="button" disabled={!!picker} onClick={onDelete}>Delete quest</button>}
         <button type="button" className="mc-button" onClick={onClose}>Cancel</button>
         <span className="spacer" />
         {previous && <button type="button" className="mc-button" onClick={() => onNavigate(previous.id)}>Back</button>}
         {/* Keep the clicked navigation button separate from the new submit button through default activation. */}
         {next
-          ? <button key="next" type="button" className="mc-button mc-button--green" onClick={() => onNavigate(next.id)}>Next: {next.label}</button>
-          : <button key="submit" id="quest-wizard-submit" type="submit" className="mc-button mc-button--green">{submitLabel}</button>}
+          ? <button key="next" type="button" className="mc-button mc-button--green" disabled={!!picker} onClick={() => onNavigate(next.id)}>Next: {next.label}</button>
+          : <button key="submit" id="quest-wizard-submit" type="submit" className="mc-button mc-button--green" disabled={!!picker}>{submitLabel}</button>}
       </footer>
     </form>
   </Dialog>

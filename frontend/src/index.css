@@ -669,6 +669,147 @@ h3 {
     font-variant-numeric: tabular-nums;
 }
 
+.grid-snap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 1 292px;
+    min-width: 250px;
+    margin-inline: 8px;
+    font-size: 11px;
+}
+
+.grid-snap label {
+    flex: none;
+    white-space: nowrap;
+}
+
+.grid-snap label span {
+    color: var(--gold);
+}
+
+.grid-snap-control {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+}
+
+.mc-slider {
+    appearance: none;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.mc-slider::-webkit-slider-runnable-track {
+    height: 2px;
+    border: 0;
+    background: transparent;
+}
+
+.mc-slider::-moz-range-track {
+    height: 2px;
+    border: 0;
+    background: transparent;
+}
+
+.mc-slider::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: 14px;
+    height: 18px;
+    margin-top: -8px;
+    border: 2px solid #181a16;
+    border-radius: 0;
+    background: #85857b;
+    box-shadow: inset 2px 2px #ffffff50, inset -2px -2px #0008;
+}
+
+.mc-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 14px;
+    height: 18px;
+    border: 2px solid #181a16;
+    border-radius: 0;
+    background: #85857b;
+    box-shadow: inset 2px 2px #ffffff50, inset -2px -2px #0008;
+}
+
+.mc-slider:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.mc-slider:hover::-webkit-slider-thumb {
+    background: #a2a294;
+    border-color: #e4dfc0;
+}
+
+.mc-slider:hover::-moz-range-thumb {
+    background: #a2a294;
+    border-color: #e4dfc0;
+}
+
+.grid-snap-ticks {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    left: 7px;
+    height: 25px;
+    pointer-events: none;
+}
+
+.grid-snap-ticks::before {
+    position: absolute;
+    top: 4px;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: #b2b2a5;
+    content: '';
+}
+
+.grid-snap-tick {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 8px;
+    background: #b2b2a5;
+}
+
+.grid-snap-tick > span {
+    position: absolute;
+    top: 13px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    line-height: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1000px) {
+    .canvas-footer {
+        flex-wrap: wrap;
+    }
+
+    .canvas-tip {
+        display: none;
+    }
+
+    .grid-snap {
+        margin-left: auto;
+    }
+}
+
 .editor-dialog {
     color: #fff;
     margin: auto;

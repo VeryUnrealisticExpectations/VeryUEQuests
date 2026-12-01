@@ -147,10 +147,10 @@ public record ComponentCondition<C>(DataComponentType<C> component, Optional<C> 
     public Component describe() {
         String id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(component).toString();
         if (remainingPercent.isPresent()) {
-            return Component.translatable("screen.vuequests.criteria.durability", remainingPercent.get().format("%"));
+            return remainingPercent.get().describe(Component.translatable("screen.vuequests.criteria.durability_label"), "%");
         }
         if (range.isPresent()) {
-            return Component.translatable("screen.vuequests.criteria.component_range", id, range.get().format(""));
+            return range.get().describe(Component.literal(id), "");
         }
         if (fields.isPresent()) {
             MutableComponent details = Component.empty();

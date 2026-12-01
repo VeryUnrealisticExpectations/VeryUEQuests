@@ -882,6 +882,860 @@
         }
       ],
       "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "e0241ff1-0bca-48be-b61c-08741fd97c52",
+      "position": {
+        "x": 240,
+        "y": -240
+      },
+      "display": {
+        "title": "Timber supplies",
+        "subtitle": "",
+        "description": "Gather 16 planks made from wood other than oak, 12 logs, and eight everyday supplies such as sticks, stone, or torches. Different wood types can be combined. Open the quest book with the supplies in your inventory to record your progress. Nothing is consumed.",
+        "icon": "minecraft:crafting_table",
+        "tooltip": "Carry 16 non-oak planks, 12 logs, and eight everyday supplies.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "27164988-4d43-4104-a6f5-4cbdea951afa",
+          "count": 16,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "namespace",
+                "value": "minecraft"
+              },
+              {
+                "type": "tag",
+                "value": "#minecraft:planks"
+              },
+              {
+                "type": "not",
+                "value": [
+                  {
+                    "type": "exact",
+                    "value": "minecraft:oak_planks"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "6b3f2433-e4ba-411b-a746-e157ec0e5288",
+          "count": 12,
+          "criteria": {
+            "type": "tag",
+            "value": "#minecraft:logs"
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "8a3b8544-573c-4c45-923a-8884fd6da7de",
+          "count": 8,
+          "criteria": {
+            "type": "namespace",
+            "value": "minecraft"
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "b8f2c9b2-bbd8-483e-9f85-b86c90cfc94c",
+          "item": {
+            "id": "minecraft:torch",
+            "count": 16
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "88c0b6a7-4da4-4cfa-bd99-ef22a1d8113f",
+      "position": {
+        "x": 240,
+        "y": -120
+      },
+      "display": {
+        "title": "Provisions for the road",
+        "subtitle": "",
+        "description": "Pack four foods that restore three hunger icons, such as golden carrots or cooked mutton, and four that restore two and a half to three hunger icons, such as bread or baked potatoes. Bring a tool with at least half its durability remaining and a sturdy tool built to withstand more than 100 uses, such as a stone pickaxe. The same food or tool can count toward both requirements.",
+        "icon": "minecraft:golden_carrot",
+        "tooltip": "Pack hearty food and sturdy tools for the journey.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "5fbfac36-8dfe-41e6-a57a-782d09765c76",
+          "count": 4,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:food",
+              "fields": [
+                {
+                  "path": [
+                    "nutrition"
+                  ],
+                  "equals": 6
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "147e0218-575e-414d-a407-5e1e182f762a",
+          "count": 1,
+          "criteria": {
+            "type": "durability",
+            "value": {
+              "min": 50,
+              "max": 100
+            }
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "8df16f11-5080-4cc5-a41b-0143047c15ad",
+          "count": 1,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:max_damage",
+              "range": {
+                "min": 100,
+                "min_inclusive": false
+              }
+            }
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "f2c6cff1-3df5-48d2-a102-2396ccb4832c",
+          "count": 4,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:food",
+              "fields": [
+                {
+                  "path": [
+                    "nutrition"
+                  ],
+                  "range": {
+                    "min": 5,
+                    "max": 6
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "ee120c65-398f-4aba-8196-a8a682e09cbe",
+          "item": {
+            "id": "minecraft:baked_potato",
+            "count": 8
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "5886adc6-55e1-4286-805e-b9533dac871b",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "display": {
+        "title": "Enchanted Tool Rack",
+        "subtitle": "",
+        "description": "Carry two items enchanted with Sharpness, Smite, or Bane of Arthropods. Weapons and enchanted books both count, and the two items can have different enchantments. They remain yours after completion.",
+        "icon": "minecraft:enchanted_book",
+        "tooltip": "Carry two items with Sharpness, Smite, or Bane of Arthropods.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "b1a69ecb-0104-45f1-b90f-70961712612c",
+          "count": 2,
+          "criteria": {
+            "type": "enchantment_tag",
+            "value": "#minecraft:exclusive_set/damage"
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "afce7314-b4f5-4916-b043-9a03ae787109",
+          "item": {
+            "id": "minecraft:lapis_lazuli",
+            "count": 8
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "4fe6986e-2caa-46a5-8b59-09d96a633af1",
+      "position": {
+        "x": 240,
+        "y": 240
+      },
+      "display": {
+        "title": "Settler’s atlas",
+        "subtitle": "",
+        "description": "Explore plains or woodland, desert, taiga, and savanna. Visit a village and a desert pyramid, then defeat five zombies, five skeletons, and three creepers. Gather 32 logs, 16 bread, 16 planks made from wood other than oak, and a golden apple. Craft 16 torches, breed animals eight times, earn Stone Age, and reach experience level 15. Visit the Overworld near its origin, with X and Z each between -256 and 256. Carry an iron tool or sword with Unbreaking I or higher and an enchanted book with Unbreaking I or higher. Open the quest book with your gathered supplies to record them. Earlier crafting, breeding, and advancement progress counts.",
+        "icon": "minecraft:map",
+        "tooltip": "Explore the Overworld, gather supplies, and master the skills of a seasoned settler.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:travel_biome",
+          "objective_id": "a34c36ac-8d79-4c34-9233-1819c3aca513",
+          "criteria": {
+            "type": "or",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:plains"
+              },
+              {
+                "type": "tag",
+                "value": "#minecraft:is_forest"
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:travel_biome",
+          "objective_id": "9dbc51b4-2da1-49b6-a7aa-2d8ee9f2e42f",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:desert"
+          }
+        },
+        {
+          "type": "vuequests:travel_biome",
+          "objective_id": "805f5efa-6eac-43af-9e33-6a99d3c7d7b2",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:taiga"
+          }
+        },
+        {
+          "type": "vuequests:travel_biome",
+          "objective_id": "68e1ae41-5735-4a17-a6a0-8ad96e6efb88",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:savanna"
+          }
+        },
+        {
+          "type": "vuequests:travel_structure",
+          "objective_id": "2142bcc3-ba11-4c25-99d8-7d406e45e6cc",
+          "criteria": {
+            "type": "tag",
+            "value": "#minecraft:village"
+          }
+        },
+        {
+          "type": "vuequests:travel_structure",
+          "objective_id": "dcb8c245-58a5-4efe-af32-166a74a97e1d",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:desert_pyramid"
+          }
+        },
+        {
+          "type": "vuequests:entity",
+          "objective_id": "4783b4eb-ef4a-4ac9-90d9-6c23da0f9f6a",
+          "count": 5,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:zombie"
+          }
+        },
+        {
+          "type": "vuequests:entity",
+          "objective_id": "326def26-fb87-417e-b276-818d9f497e51",
+          "count": 5,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:skeleton"
+          }
+        },
+        {
+          "type": "vuequests:entity",
+          "objective_id": "a6410306-1f22-45f8-bff6-ed4c102fdaf6",
+          "count": 3,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:creeper"
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "2ffc1feb-33ca-400a-acf6-a6b22c288766",
+          "count": 32,
+          "criteria": {
+            "type": "tag",
+            "value": "#minecraft:logs"
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "5380cc9d-94d7-4c9a-b72e-bc910a37e8cd",
+          "count": 16,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:bread"
+          }
+        },
+        {
+          "type": "vuequests:statistic",
+          "objective_id": "5c0749e9-acd8-4cfe-b879-947a190c69d7",
+          "stat_type": "minecraft:crafted",
+          "count": 16,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:torch"
+          }
+        },
+        {
+          "type": "vuequests:statistic",
+          "objective_id": "c615ec72-627c-4625-b902-d0166039e5fa",
+          "stat_type": "minecraft:custom",
+          "count": 8,
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:animals_bred"
+          }
+        },
+        {
+          "type": "vuequests:advancement",
+          "objective_id": "ccd25b90-ab5b-40f6-85b0-fbab54f312d5",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:story/mine_stone"
+          }
+        },
+        {
+          "type": "vuequests:travel_coordinates",
+          "objective_id": "eb0ce121-78fc-4aaf-a15c-bb234f109c40",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:overworld"
+          },
+          "min_x": -256,
+          "min_y": -64,
+          "min_z": -256,
+          "max_x": 256,
+          "max_y": 320,
+          "max_z": 256
+        },
+        {
+          "type": "vuequests:travel_dimension",
+          "objective_id": "61f05521-dc98-4af7-ac76-ee197b867997",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:overworld"
+          }
+        },
+        {
+          "type": "vuequests:experience_levels",
+          "objective_id": "582e9223-2cc5-4d73-9ea8-aaa48693ef16",
+          "levels": 15
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "c3bf25c3-65b5-46e5-8e34-8d91225986ed",
+          "count": 16,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "namespace",
+                "value": "minecraft"
+              },
+              {
+                "type": "tag",
+                "value": "#minecraft:planks"
+              },
+              {
+                "type": "not",
+                "value": [
+                  {
+                    "type": "exact",
+                    "value": "minecraft:oak_planks"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "5c1be0e1-ae19-45fc-92c7-dd2e10c649db",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:golden_apple"
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:food",
+                  "fields": [
+                    {
+                      "path": [
+                        "nutrition"
+                      ],
+                      "range": {
+                        "min": 4,
+                        "max": 4
+                      }
+                    },
+                    {
+                      "path": [
+                        "can_always_eat"
+                      ],
+                      "equals": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "cd3eda0e-9098-4ccb-80e3-0f58be928671",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "or",
+                "value": [
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_pickaxe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_axe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_shovel"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_hoe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_sword"
+                  }
+                ]
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:enchantments",
+                  "fields": [
+                    {
+                      "path": [
+                        "levels",
+                        "minecraft:unbreaking"
+                      ],
+                      "range": {
+                        "min": 0,
+                        "min_inclusive": false
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "8d6031c0-e788-43b1-85f2-c6243023d6f1",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:enchanted_book"
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:stored_enchantments",
+                  "fields": [
+                    {
+                      "path": [
+                        "levels",
+                        "minecraft:unbreaking"
+                      ],
+                      "range": {
+                        "min": 0,
+                        "min_inclusive": false
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "cb3eaa86-68ba-4fa9-9910-690705ef3255",
+          "item": {
+            "id": "minecraft:emerald",
+            "count": 12
+          }
+        },
+        {
+          "type": "vuequests:experience_levels",
+          "reward_id": "03132d91-a001-475f-b272-1ef9c361117d",
+          "levels": 2
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "000797e6-03e6-4222-ba17-d6adc49e6ff3",
+      "position": {
+        "x": 400,
+        "y": 0
+      },
+      "display": {
+        "title": "Finishing touches",
+        "subtitle": "",
+        "description": "Give an item a name at an anvil, then carry it alongside a wooden sword with its original name, a golden apple, and an ordinary item such as a stick. These items are checked in your inventory and remain yours after completion.",
+        "icon": "minecraft:anvil",
+        "tooltip": "Carry a named item, an unnamed wooden sword, a golden apple, and an ordinary item.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "cbd236f6-a67c-4aea-b383-45e1a1609304",
+          "count": 1,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:custom_name"
+            }
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "d76cce73-1a37-4873-bd3d-b4102b4e7dc2",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:wooden_sword"
+              },
+              {
+                "type": "not",
+                "value": [
+                  {
+                    "type": "data_component",
+                    "value": {
+                      "component": "minecraft:custom_name"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "d7735f8e-1362-4a54-a935-581e732c9e2e",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:golden_apple"
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:food",
+                  "fields": [
+                    {
+                      "path": [
+                        "nutrition"
+                      ],
+                      "range": {
+                        "min": 4,
+                        "max": 4
+                      }
+                    },
+                    {
+                      "path": [
+                        "can_always_eat"
+                      ],
+                      "equals": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "8e748b00-cc20-467f-a642-0da799f47502",
+          "count": 1,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:rarity",
+              "equals": "common"
+            }
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "4ea669c3-0f38-4855-b3be-7293e757ce65",
+          "item": {
+            "id": "minecraft:emerald",
+            "count": 6
+          }
+        },
+        {
+          "type": "vuequests:item",
+          "reward_id": "5a0bde64-d33b-4f0b-b681-fcf951bfd9b7",
+          "item": {
+            "id": "minecraft:golden_apple",
+            "count": 2
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "cc4b3698-2202-4b4a-ab21-39b2246f61c8",
+      "position": {
+        "x": 400,
+        "y": 160
+      },
+      "display": {
+        "title": "Enchanting Ledger",
+        "subtitle": "",
+        "description": "Carry an iron tool or sword with Unbreaking I or higher and an enchanted book bearing Unbreaking I or higher. Also bring a tool that has seen some use but still has at least 80% of its durability remaining. A completely unused tool does not count toward that last requirement.",
+        "icon": "minecraft:enchanted_book",
+        "tooltip": "Carry an Unbreaking iron tool, an Unbreaking book, and a lightly used tool.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "0c39e28c-05bb-4b65-9474-0fe0f4de95c3",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "or",
+                "value": [
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_pickaxe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_axe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_shovel"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_hoe"
+                  },
+                  {
+                    "type": "exact",
+                    "value": "minecraft:iron_sword"
+                  }
+                ]
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:enchantments",
+                  "fields": [
+                    {
+                      "path": [
+                        "levels",
+                        "minecraft:unbreaking"
+                      ],
+                      "range": {
+                        "min": 0,
+                        "min_inclusive": false
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "abdee591-ca2b-4c5a-8841-a0d630953b92",
+          "count": 1,
+          "criteria": {
+            "type": "and",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:enchanted_book"
+              },
+              {
+                "type": "data_component",
+                "value": {
+                  "component": "minecraft:stored_enchantments",
+                  "fields": [
+                    {
+                      "path": [
+                        "levels",
+                        "minecraft:unbreaking"
+                      ],
+                      "range": {
+                        "min": 0,
+                        "min_inclusive": false
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "vuequests:collect_item",
+          "objective_id": "ea08edb1-ca36-43e7-9db9-6c88de2f5a02",
+          "count": 1,
+          "criteria": {
+            "type": "data_component",
+            "value": {
+              "component": "minecraft:damage",
+              "fields": [
+                {
+                  "path": [
+                    "remaining_percent"
+                  ],
+                  "range": {
+                    "min": 80,
+                    "max": 100,
+                    "max_inclusive": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "d07c9845-1d27-451f-9479-bc7b8cda3f6a",
+          "item": {
+            "id": "minecraft:lapis_lazuli",
+            "count": 12
+          }
+        },
+        {
+          "type": "vuequests:item",
+          "reward_id": "3a18691d-2584-4801-9d11-713b09f1d22d",
+          "item": {
+            "id": "minecraft:iron_ingot",
+            "count": 4
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "section_id": "75faf305-8bee-496f-be2b-1bb2ffb95b39",
+      "quest_id": "abf3af7e-e8c5-4a06-957d-a826d9c236c6",
+      "position": {
+        "x": 400,
+        "y": 320
+      },
+      "display": {
+        "title": "Forester’s Sapling Offering",
+        "subtitle": "",
+        "description": "Submit eight saplings in exchange for bone meal. Different tree species can be combined. Click the objective to hand in saplings from your inventory. Submitted saplings are consumed, and partial deliveries are retained.",
+        "icon": "minecraft:oak_sapling",
+        "tooltip": "Submit eight saplings of any tree species for eight bone meal.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:submit_item",
+          "objective_id": "2955553d-a028-4602-aad6-c2b815af8082",
+          "count": 8,
+          "criteria": {
+            "type": "tag",
+            "value": "#minecraft:saplings"
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "63e777b5-eaca-4daf-9197-d314d5ec65e7",
+          "item": {
+            "id": "minecraft:bone_meal",
+            "count": 8
+          }
+        }
+      ],
+      "dependencies": []
     }
   ],
   "priority": 0

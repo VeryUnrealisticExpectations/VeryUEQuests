@@ -407,6 +407,134 @@
       "dependencies": [
         "43eade70-d279-53a1-b374-f9beb00d53f1"
       ]
+    },
+    {
+      "section_id": "9d8b052e-ebde-5623-be7a-9802bd0da22b",
+      "quest_id": "ae8256ae-f88d-4da0-b0b2-8fc5b5483cbe",
+      "position": {
+        "x": 240,
+        "y": -120
+      },
+      "display": {
+        "title": "Wonders of the End",
+        "subtitle": "",
+        "description": "Collect dragon's breath in a glass bottle to earn You Need a Mint, or rise 50 blocks under the effects of Levitation to earn Great View From Up Here. Either advancement completes this quest, and an earlier completion also counts.",
+        "icon": "minecraft:dragon_breath",
+        "tooltip": "Earn You Need a Mint or Great View From Up Here.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:advancement",
+          "objective_id": "528ec37a-0c10-4de2-a39a-572e0c66eef4",
+          "criteria": {
+            "type": "or",
+            "value": [
+              {
+                "type": "exact",
+                "value": "minecraft:end/dragon_breath"
+              },
+              {
+                "type": "exact",
+                "value": "minecraft:end/levitate"
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:experience",
+          "reward_id": "686fab70-b0fa-4e9f-9abc-f5b7d54fb3da",
+          "experience": 64
+        }
+      ],
+      "dependencies": [
+        "57bbc51e-d687-5bb6-92e9-da7e1f9633a5"
+      ]
+    },
+    {
+      "section_id": "9d8b052e-ebde-5623-be7a-9802bd0da22b",
+      "quest_id": "a2cb0a06-9b7c-49c3-ad91-91b50341ac19",
+      "position": {
+        "x": 240,
+        "y": 0
+      },
+      "display": {
+        "title": "Keep Moving",
+        "subtitle": "",
+        "description": "Walk a total of five kilometers. Earlier journeys count, and walking in any dimension contributes to the distance.",
+        "icon": "minecraft:leather_boots",
+        "tooltip": "Walk five kilometers in total.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_square"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:statistic",
+          "objective_id": "3484691d-40d6-42ef-8130-2f52a095f9c6",
+          "stat_type": "minecraft:custom",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:walk_one_cm"
+          },
+          "count": 500000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:experience_levels",
+          "reward_id": "f27e603b-7cca-477f-9f30-13bd98cee3b0",
+          "levels": 2
+        }
+      ],
+      "dependencies": [
+        "57bbc51e-d687-5bb6-92e9-da7e1f9633a5"
+      ]
+    },
+    {
+      "section_id": "9d8b052e-ebde-5623-be7a-9802bd0da22b",
+      "quest_id": "0ca59f7a-4747-4519-b980-b108c98b01bc",
+      "position": {
+        "x": 240,
+        "y": 120
+      },
+      "display": {
+        "title": "Beyond the Gateway",
+        "subtitle": "Find land among the outer islands",
+        "description": "Reach X=1000 to 1040 and Z=0 to 40 in the End, at a height between Y=50 and 120. Bring blocks for a bridge in case the islands do not reach your destination.",
+        "icon": "minecraft:chorus_plant",
+        "tooltip": "Reach the outer islands at X 1000–1040, Z 0–40.",
+        "background_sprite": "vuequests:quest_backgrounds/background_icon_circle"
+      },
+      "objectives": [
+        {
+          "type": "vuequests:travel_coordinates",
+          "objective_id": "30b59d15-bc82-43d0-8391-6129426629cd",
+          "criteria": {
+            "type": "exact",
+            "value": "minecraft:the_end"
+          },
+          "min_x": 1000,
+          "min_y": 50,
+          "min_z": 0,
+          "max_x": 1040,
+          "max_y": 120,
+          "max_z": 40
+        }
+      ],
+      "rewards": [
+        {
+          "type": "vuequests:item",
+          "reward_id": "2f45f66c-c24c-4e06-8eb6-5ca7a8460fcb",
+          "item": {
+            "id": "minecraft:ender_pearl",
+            "count": 8
+          }
+        }
+      ],
+      "dependencies": [
+        "57bbc51e-d687-5bb6-92e9-da7e1f9633a5"
+      ]
     }
   ],
   "priority": 2
