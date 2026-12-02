@@ -14,6 +14,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -71,6 +72,7 @@ public class VanillaComponentFields {
     }
 
     private static boolean sameCustomData(CompoundTag left, CompoundTag right) {
+        Profiler.get().incrementCounter("vuequests.nbt_checks");
         return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, left).equals(NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, right));
     }
 

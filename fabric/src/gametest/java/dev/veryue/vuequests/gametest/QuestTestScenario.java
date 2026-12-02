@@ -36,6 +36,7 @@ public class QuestTestScenario<T, P> {
     final User user;
     final QuestObjective<T, P> objective;
     final Quest quest;
+    final EmbeddedChannel channel;
 
     QuestTestScenario(GameTestHelper helper, QuestObjective<T, P> objective) {
         this(helper, objective, List.of());
@@ -52,7 +53,7 @@ public class QuestTestScenario<T, P> {
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
         player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        channel = new EmbeddedChannel(connection);
         helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
         var position = helper.absolutePos(new BlockPos(4, 2, 4));
@@ -94,6 +95,12 @@ public class QuestTestScenario<T, P> {
     void assertProgress(P expected) {
         helper.assertTrue(user.getObjectiveProgress(objective) != null, "progress");
         helper.assertValueEqual(Optional.ofNullable(user.getObjectiveProgress(objective).getCurrentProgress()), Optional.of(expected), "progress");
+        assertPending();
+    }
+
+    void assertNoProgress() {
+        helper.assertTrue(user.getObjectiveProgress(objective) == null
+                || user.getObjectiveProgress(objective).getCurrentProgress() == null, "no counted progress");
         assertPending();
     }
 

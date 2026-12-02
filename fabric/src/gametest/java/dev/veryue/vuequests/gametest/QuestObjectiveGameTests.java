@@ -93,10 +93,10 @@ public class QuestObjectiveGameTests {
                 new ObjectiveSubmitItem(UUID.randomUUID(), new ItemStack(Items.DIAMOND), 5));
         scenario.player.getInventory().add(new ItemStack(Items.EMERALD, 5));
         scenario.interact();
-        scenario.assertProgress(0);
+        scenario.assertNoProgress();
         scenario.player.getInventory().add(new ItemStack(Items.DIAMOND, 2));
         scenario.openMenu();
-        scenario.assertProgress(0);
+        scenario.assertNoProgress();
         helper.assertTrue(scenario.interact(), "submission");
         scenario.assertProgress(2);
         helper.assertValueEqual(scenario.player.getInventory().countItem(Items.DIAMOND), 0, "consumed items");

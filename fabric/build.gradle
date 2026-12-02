@@ -48,6 +48,7 @@ configurations {
 }
 
 sourceSets.gametest.java.include '**/*.java'
+sourceSets.gametest.java.srcDir project(':common').file('src/testFixtures/java')
 
 loom.runs.gameTest {
     property 'fabric-api.gametest.report-file', layout.buildDirectory.file('reports/gametest/server.xml').get().asFile.absolutePath
@@ -56,6 +57,59 @@ loom.runs.gameTest {
 
 loom.runs.clientGameTest {
     property 'vuequests.tests.reportDirectory', layout.buildDirectory.dir('reports/gametest').get().asFile.absolutePath
+}
+
+loom.runs {
+    questInventoryClientBenchmark {
+        inherit clientGameTest
+        setConfigName('Quest Inventory Client Benchmark')
+        runDir('build/run/questInventoryClientBenchmark')
+        property 'vuequests.tests.inventoryClientBenchmark', 'true'
+        property 'vuequests.tests.reportDirectory', layout.buildDirectory.dir('reports/gametest/inventory-perf').get().asFile.absolutePath
+        property 'vuequests.tests.commit', providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
+        property 'vuequests.tests.cpu', System.getenv('PROCESSOR_IDENTIFIER') ?: System.getProperty('os.arch')
+    }
+    questInventoryBenchmark {
+        inherit gameTest
+        setConfigName('Quest Inventory Benchmark')
+        runDir('build/run/questInventoryBenchmark')
+        property 'fabric-api.gametest.filter', 'vuequests_tests:quest_inventory_benchmark_*'
+        property 'fabric-api.gametest.report-file', layout.buildDirectory.file('reports/gametest/inventory-perf/server.xml').get().asFile.absolutePath
+        property 'vuequests.tests.inventoryBenchmark', 'true'
+        property 'vuequests.tests.reportDirectory', layout.buildDirectory.dir('reports/gametest/inventory-perf').get().asFile.absolutePath
+        property 'vuequests.tests.commit', providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
+        property 'vuequests.tests.cpu', System.getenv('PROCESSOR_IDENTIFIER') ?: System.getProperty('os.arch')
+        property 'vuequests.tests.benchmarkSamples', providers.gradleProperty('inventorySamples').getOrElse('200')
+        property 'vuequests.tests.benchmarkWarmup', providers.gradleProperty('inventoryWarmup').getOrElse('100')
+        property 'vuequests.tests.benchmarkLarge', providers.gradleProperty('inventoryLarge').getOrElse('false')
+        property 'vuequests.tests.benchmarkWorkload', providers.gradleProperty('inventoryWorkload').getOrElse('')
+        if (providers.gradleProperty('inventoryJfr').isPresent()) {
+            vmArg '-XX:FlightRecorderOptions=stackdepth=256'
+            vmArg "-XX:StartFlightRecording=filename=${layout.buildDirectory.file('reports/gametest/inventory-perf/inventory.jfr').get().asFile.absolutePath},settings=profile,dumponexit=true"
+        }
+    }
+}
+
+['QuestInventoryBenchmark', 'QuestInventoryClientBenchmark'].each { suffix ->
+    def runDirectory = layout.buildDirectory.dir("run/${suffix.uncapitalize()}")
+    def cleanup = tasks.register("delete${suffix}RunDir", Delete) {
+        delete runDirectory
+        doFirst {
+            def target = runDirectory.get().asFile.canonicalFile.toPath()
+            if (!target.startsWith(projectDir.canonicalFile.toPath().resolve('build/run'))) {
+                throw new GradleException("Benchmark cleanup target is outside the isolated test directory: ${target}")
+            }
+        }
+    }
+    tasks.named("run${suffix}") {
+        dependsOn cleanup
+        doFirst {
+            def directory = runDirectory.get().asFile
+            directory.mkdirs()
+            new File(directory, 'eula.txt').text = 'eula=true\n'
+            layout.buildDirectory.dir('reports/gametest/inventory-perf').get().asFile.mkdirs()
+        }
+    }
 }
 
 tasks.named('check') {

@@ -10,6 +10,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.veryue.vuequests.gametest.QuestObjectiveGameTests",
+      "dev.veryue.vuequests.gametest.QuestInventoryGameTests",
+      "dev.veryue.vuequests.gametest.QuestInventoryBenchmark",
       "dev.veryue.vuequests.gametest.QuestRewardGameTests",
       "dev.veryue.vuequests.gametest.TeamTransitionGameTests",
       "dev.veryue.vuequests.gametest.TeamInvitationGameTests",

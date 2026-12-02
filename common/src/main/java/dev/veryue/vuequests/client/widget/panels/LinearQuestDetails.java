@@ -422,12 +422,14 @@ public class LinearQuestDetails extends AbstractTextAreaWidget {
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         ProfilerFiller profiler = Profiler.get();
         profiler.push("quest_details");
+        profiler.push(() -> quest == null ? "vuequests.quest_details/empty" : "vuequests.quest_details/" + quest.questId());
         try {
             super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
             if (quest != null && inside(mouseX, mouseY)) {
                 renderHover(graphics, mouseX, mouseY);
             }
         } finally {
+            profiler.pop();
             profiler.pop();
         }
     }

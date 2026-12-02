@@ -53,8 +53,8 @@ public class ClientQuestData {
             syncedData = QuestData.EMPTY;
             translatedData = QuestData.EMPTY;
             Minecraft client = Minecraft.getInstance();
-            if (client != null && (client.screen instanceof QuestMenuScreen || client.screen instanceof QuestDetailsScreen)) {
-                client.setScreen(null);
+            if (client != null && (client.gui.screen() instanceof QuestMenuScreen || client.gui.screen() instanceof QuestDetailsScreen)) {
+                client.gui.setScreen(null);
             }
         }
     }

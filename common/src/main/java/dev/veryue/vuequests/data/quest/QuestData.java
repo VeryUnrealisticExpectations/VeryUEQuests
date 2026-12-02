@@ -13,6 +13,8 @@ import dev.veryue.vuequests.models.reward.RewardType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -68,7 +70,13 @@ public class QuestData {
     }
 
     public boolean handleQuestTriggerChanges(User user, QuestObjectiveSerializer<?> objectiveType, ObjectiveContext context) {
-        return handleQuestTrigger(user, objectiveType, context, null, null);
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("vuequests.trigger_dispatch");
+        try {
+            return handleQuestTrigger(user, objectiveType, context, null, null);
+        } finally {
+            profiler.pop();
+        }
     }
 
     private boolean handleQuestTrigger(User user, QuestObjectiveSerializer<?> objectiveType, ObjectiveContext context,
@@ -123,13 +131,19 @@ public class QuestData {
     }
 
     private <T, TYPE> boolean handleObjectiveTrigger(User user, QuestObjective<T, TYPE> objective, ObjectiveContext context) {
-        boolean completedObjective = false;
-        QuestObjectiveProgress<T, TYPE> progress = user.incrementObjectiveProgress(objective, context);
-        if (progress.isComplete(objective)) {
-            user.completeObjective(objective);
-            completedObjective = true;
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push(() -> "vuequests.objective/" + objective.getObjectiveId());
+        try {
+            boolean completedObjective = false;
+            QuestObjectiveProgress<T, TYPE> progress = user.incrementObjectiveProgress(objective, context);
+            if (progress.isComplete(objective)) {
+                user.completeObjective(objective);
+                completedObjective = true;
+            }
+            return completedObjective;
+        } finally {
+            profiler.pop();
         }
-        return completedObjective;
     }
 
     public boolean prerequisitesMet(UUID questId, User user) {

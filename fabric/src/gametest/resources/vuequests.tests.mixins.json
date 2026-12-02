@@ -4,7 +4,10 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "GameTestHelperAccessor",
-    "TeamCrashCaptureMixin"
+    "TeamCrashCaptureMixin",
+    "InventoryScanCounterMixin",
+    "ProgressPacketCounterMixin",
+    "InventoryProfilerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

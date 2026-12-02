@@ -24,6 +24,9 @@ import java.util.UUID;
 public class TeamClientGameTests implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (Boolean.getBoolean("vuequests.tests.inventoryClientBenchmark")) {
+            return;
+        }
         int failures = 0;
         Map<String, String> environments = new LinkedHashMap<>();
         try {

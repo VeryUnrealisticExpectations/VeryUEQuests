@@ -3,11 +3,14 @@ package dev.veryue.vuequests.gametest;
 import com.google.gson.Gson;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.veryue.vuequests.VeryUEMod;
+import dev.veryue.vuequests.models.User;
 import dev.veryue.vuequests.client.ClientQuestData;
 import dev.veryue.vuequests.client.VeryUEKeyMappings;
 import dev.veryue.vuequests.client.screens.LinearQuestScreen;
 import dev.veryue.vuequests.client.screens.GraphQuestScreen;
 import dev.veryue.vuequests.client.widget.controls.QuestSectionToggle;
+import dev.veryue.vuequests.client.widget.panels.LinearQuestDetails;
+import dev.veryue.vuequests.client.widget.lists.LinearQuestList;
 import dev.veryue.vuequests.config.QuestView;
 import dev.veryue.vuequests.data.quest.QuestReloadDelegate;
 import dev.veryue.vuequests.models.objective.ObjectiveAcknowledge;
@@ -32,10 +35,17 @@ import dev.veryue.vuequests.models.reward.RewardItem;
 import dev.veryue.vuequests.models.reward.RewardLootTable;
 import dev.veryue.vuequests.models.reward.RewardType;
 import dev.veryue.vuequests.network.QuestViewSyncPayload;
+import dev.veryue.vuequests.network.ClaimQuestRewardPayload;
+import dev.veryue.vuequests.testfixture.InventoryCriteriaFixture;
+import dev.veryue.vuequests.models.criteria.Criteria;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -53,11 +63,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -67,6 +79,8 @@ public class QuestClientScenarios {
     final TestServerContext server;
     final TestServerConnection connection;
     final List<String> passed = new ArrayList<>();
+    final List<Map<String, Object>> inventoryLatency = new ArrayList<>();
+    final List<Map<String, Object>> inventoryPacketReplays = new ArrayList<>();
 
     QuestClientScenarios(ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
         this.context = context;
@@ -81,7 +95,23 @@ public class QuestClientScenarios {
             QuestTestAssertions.equal(client.getSingleplayerServer() == null, dedicated);
             QuestTestAssertions.equal(client.getConnection().getConnection().isMemoryConnection(), !dedicated);
         });
+        if (Boolean.getBoolean("vuequests.tests.inventoryClientBenchmark")) {
+            for (int index = 0; index < 103; index++) {
+                heavyInventory(false);
+                heavyInventory(true);
+                if (index < 3) {
+                    inventoryLatency.clear();
+                }
+            }
+            writeInventoryReport(environment);
+            if (dedicated) {
+                InventoryDedicatedBenchmark.run(context, server);
+            }
+            return;
+        }
         collectItem();
+        heavyInventory(false);
+        heavyInventory(true);
         slayEntity();
         advancement();
         submitItem();
@@ -100,11 +130,12 @@ public class QuestClientScenarios {
         commandReward();
         attributeReward();
         screens(environment);
-        QuestTestAssertions.equal(passed.size(), 19);
+        QuestTestAssertions.equal(passed.size(), 21);
         try {
             Path directory = Path.of(System.getProperty("vuequests.tests.reportDirectory"));
             Files.createDirectories(directory);
-            Files.writeString(directory.resolve(environment + ".json"), new Gson().toJson(Map.of("environment", environment, "passed", passed)));
+            Files.writeString(directory.resolve(environment + ".json"), new Gson().toJson(Map.of(
+                    "environment", environment, "passed", passed, "inventoryLatency", inventoryLatency)));
         } catch (IOException exception) {
             throw new AssertionError(exception);
         }
@@ -124,6 +155,197 @@ public class QuestClientScenarios {
             scenario.assertComplete(5);
         }
         passed.add("collect_item");
+    }
+
+    void heavyInventory(boolean submit) {
+        Criteria<ItemStack> criteria = server.computeOnServer(instance ->
+                InventoryCriteriaFixture.heavy(connection.getServerPlayer().registryAccess(), 8192));
+        RewardItem reward = new RewardItem(InventoryCriteriaFixture.id("client-heavy-reward-" + submit), new ItemStack(Items.EMERALD, 3));
+        QuestObjective<?, Integer> objective = submit
+                ? new ObjectiveSubmitItem(InventoryCriteriaFixture.id("client-heavy-submit"), criteria, 5)
+                : new ObjectiveCollectItem(InventoryCriteriaFixture.id("client-heavy-collect"), criteria, 5);
+        if (Boolean.getBoolean("vuequests.tests.inventoryClientBenchmark")) {
+            server.runOnServer(instance -> {
+                User user = VeryUEMod.INSTANCE.getUser(connection.getServerPlayer().getUUID()).orElseThrow();
+                user.getQuestObjectiveProgress().clear();
+                user.getCompletedObjectives().clear();
+                user.getCompletedQuests().clear();
+                user.getClaimedRewards().clear();
+            });
+        }
+        try (var scenario = new QuestNetworkScenario<>(context, server, connection, objective, List.of(reward))) {
+            scenario.onPlayer(player -> {
+                player.getInventory().setItem(0, InventoryCriteriaFixture.stack(8192, 7, true));
+                player.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 7));
+                player.getInventory().setItem(35, InventoryCriteriaFixture.stack(8192, 2, false));
+                ServerPlayNetworking.send(player, new QuestViewSyncPayload(QuestView.LIST));
+            });
+            context.waitFor(client -> ClientQuestData.getQuestView() == QuestView.LIST);
+            beginInventoryTiming(scenario, 2);
+            long start = System.nanoTime();
+            context.getInput().pressKey(VeryUEKeyMappings.OPEN_QUEST_MENU);
+            context.waitForScreen(LinearQuestScreen.class);
+            selectInventoryQuest(scenario);
+            if (submit) {
+                context.getInput().pressKey(InputConstants.KEY_RIGHT);
+                beginInventoryTiming(scenario, 2);
+                start = System.nanoTime();
+                context.getInput().pressKey(InputConstants.KEY_RETURN);
+                scenario.assertProgress(2);
+            } else {
+                scenario.assertProgress(2);
+            }
+            recordInventoryTiming(submit ? "submit_partial" : "collect_first_open", start);
+            assertInventory(scenario, submit ? 0 : 2);
+            scenario.onPlayer(player -> {
+                ItemStack stack = InventoryCriteriaFixture.stack(8192, submit ? 7 : 5, false);
+                player.getInventory().setItem(35, stack);
+                if (!submit) {
+                    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(InventoryCriteriaFixture.payload(8192, true, false)));
+                }
+                player.containerMenu.broadcastChanges();
+            });
+            if (!submit) {
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+                context.waitForScreen(null);
+            }
+            beginInventoryTiming(scenario, 5);
+            start = System.nanoTime();
+            if (submit) {
+                context.getInput().pressKey(InputConstants.KEY_RETURN);
+            } else {
+                context.getInput().pressKey(VeryUEKeyMappings.OPEN_QUEST_MENU);
+                context.waitForScreen(LinearQuestScreen.class);
+                selectInventoryQuest(scenario);
+            }
+            scenario.assertComplete(5);
+            recordInventoryTiming(submit ? "submit_complete" : "collect_warm_open", start);
+            assertInventory(scenario, submit ? 4 : 5);
+            context.runOnClient(client -> QuestTestAssertions.check(objective.getProgressText(ClientQuestData.getUser()).getString().contains("5")));
+            context.getInput().pressKey(InputConstants.KEY_RIGHT);
+            if (!submit) {
+                context.getInput().pressKey(InputConstants.KEY_RIGHT);
+            }
+            context.getInput().pressKey(InputConstants.KEY_RETURN);
+            scenario.assertClaimed(reward);
+            context.waitFor(client -> client.player.getInventory().countItem(Items.EMERALD) == 3);
+            QuestTestAssertions.equal(scenario.fromPlayer(player -> player.getInventory().countItem(Items.EMERALD)), 3);
+            scenario.send(new ClaimQuestRewardPayload(scenario.quest.questId(), reward.getRewardId()));
+            scenario.onPlayer(player -> QuestTestAssertions.check(!new ClaimQuestRewardPayload(
+                    scenario.quest.questId(), reward.getRewardId()).handle(player)));
+            QuestTestAssertions.equal(scenario.fromPlayer(player -> player.getInventory().countItem(Items.EMERALD)), 3);
+            context.runOnClient(client -> QuestTestAssertions.equal(client.player.getInventory().countItem(Items.EMERALD), 3));
+            if (Boolean.getBoolean("vuequests.tests.inventoryClientBenchmark") && inventoryPacketReplays.size() < 4) {
+                scenario.onPlayer(player -> {
+                    User user = VeryUEMod.INSTANCE.getUser(player.getUUID()).orElseThrow();
+                    user.getQuestObjectiveProgress().remove(objective.getObjectiveId());
+                    user.getCompletedObjectives().remove(objective.getObjectiveId());
+                    user.getCompletedQuests().remove(scenario.quest.questId());
+                });
+                captureInventoryPackets(scenario, submit ? "submit_changed" : "collect_changed",
+                        submit ? scenario::interact : scenario::refresh);
+                captureInventoryPackets(scenario, submit ? "submit_unchanged_open" : "collect_unchanged_open", scenario::refresh);
+            }
+        }
+        passed.add(submit ? "nbt_submit_and_reward" : "nbt_collect_and_reward");
+    }
+
+    void beginInventoryTiming(QuestNetworkScenario<?, ?> scenario, int expected) {
+        server.runOnServer(instance -> InventoryActionTiming.start());
+        context.runOnClient(client -> InventoryRenderedProgress.begin(scenario.quest.questId(), scenario.objective.getObjectiveId(), expected));
+    }
+
+    void recordInventoryTiming(String action, long start) {
+        context.waitFor(client -> InventoryRenderedProgress.frameNanos != 0);
+        long visible = InventoryRenderedProgress.frameNanos - start;
+        QuestTestAssertions.check(visible >= 0);
+        server.runOnServer(instance -> InventoryActionTiming.stop());
+        inventoryLatency.add(Map.of("action", action, "actionToVisibleNanos", visible,
+                "serverRefreshNanos", InventoryActionTiming.refreshNanos, "serverSubmitNanos", InventoryActionTiming.submitNanos,
+                "serverProgressSyncNanos", InventoryActionTiming.syncNanos, "serverFullSyncNanos", InventoryActionTiming.fullSyncNanos));
+    }
+
+    void captureInventoryPackets(QuestNetworkScenario<?, ?> scenario, String phase, Runnable action) {
+        scenario.onPlayer(player -> {
+            InventoryTestCounters.registries = player.registryAccess();
+            InventoryTestCounters.reset();
+            InventoryTestCounters.start();
+        });
+        try {
+            action.run();
+        } finally {
+            scenario.onPlayer(player -> InventoryTestCounters.stop());
+        }
+        if (phase.endsWith("unchanged_open")) {
+            QuestTestAssertions.equal(InventoryTestCounters.packets, 0L);
+            QuestTestAssertions.equal(InventoryTestCounters.fullSyncPackets, 1L);
+        } else {
+            QuestTestAssertions.equal(InventoryTestCounters.packets, 1L);
+        }
+        inventoryPacketReplays.add(Map.of("phase", phase, "progressPackets", InventoryTestCounters.packets,
+                "progressPayloadBytes", InventoryTestCounters.packetBytes, "fullSyncPackets", InventoryTestCounters.fullSyncPackets,
+                "fullSyncPayloadBytes", InventoryTestCounters.fullSyncBytes));
+    }
+
+    void writeInventoryReport(String environment) {
+        try {
+            Path directory = Path.of(System.getProperty("vuequests.tests.reportDirectory"));
+            Files.createDirectories(directory);
+            Map<String, Object> summary = new LinkedHashMap<>();
+            for (String action : List.of("collect_first_open", "collect_warm_open", "submit_partial", "submit_complete")) {
+                double[] times = inventoryLatency.stream().filter(value -> value.get("action").equals(action))
+                        .mapToDouble(value -> ((Number) value.get("actionToVisibleNanos")).doubleValue()).sorted().toArray();
+                summary.put(action, Map.of("samples", times.length, "medianNanos", InventoryBenchmarkReport.percentile(times, .5),
+                        "p95Nanos", InventoryBenchmarkReport.percentile(times, .95), "p99Nanos", InventoryBenchmarkReport.percentile(times, .99)));
+            }
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("commit", System.getProperty("vuequests.tests.commit", "unknown"));
+            metadata.put("minecraft", SharedConstants.getCurrentVersion().name());
+            metadata.put("fabricApi", FabricLoader.getInstance().getModContainer("fabric-api").orElseThrow().getMetadata().getVersion().getFriendlyString());
+            metadata.put("java", System.getProperty("java.runtime.version"));
+            metadata.put("cpu", System.getProperty("vuequests.tests.cpu", "unknown"));
+            metadata.put("maxHeapBytes", Runtime.getRuntime().maxMemory());
+            metadata.put("latencyEndpoint", "First quest-details GUI extraction with expected authoritative progress; GPU presentation excluded");
+            metadata.put("jvmFlags", ManagementFactory.getRuntimeMXBean().getInputArguments());
+            metadata.put("window", context.computeOnClient(client -> Map.of("width", client.getWindow().getScreenWidth(),
+                    "height", client.getWindow().getScreenHeight(), "guiWidth", client.getWindow().getGuiScaledWidth(),
+                    "guiHeight", client.getWindow().getGuiScaledHeight())));
+            Files.writeString(directory.resolve(environment + "-inventory-" + ProcessHandle.current().pid() + ".json"),
+                    new Gson().toJson(Map.of("environment", environment, "seed", InventoryCriteriaFixture.SEED,
+                            "samples", inventoryLatency, "summary", summary, "metadata", metadata,
+                            "counterReplays", inventoryPacketReplays)));
+        } catch (IOException exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    void selectInventoryQuest(QuestNetworkScenario<?, ?> scenario) {
+        context.runOnClient(client -> client.gui.screen().setFocused(client.gui.screen().children().stream()
+                .filter(LinearQuestList.class::isInstance).map(LinearQuestList.class::cast).findFirst().orElseThrow()));
+        context.getInput().pressKey(InputConstants.KEY_HOME);
+        int remaining = context.computeOnClient(client -> ClientQuestData.getData().quests().size());
+        while (!context.computeOnClient(client -> client.gui.screen().children().stream().filter(LinearQuestDetails.class::isInstance)
+                .map(LinearQuestDetails.class::cast).anyMatch(details -> details.getQuest() != null
+                        && details.getQuest().questId().equals(scenario.quest.questId())))) {
+            QuestTestAssertions.check(remaining-- > 0);
+            context.getInput().pressKey(InputConstants.KEY_DOWN);
+        }
+        context.runOnClient(client -> {
+            LinearQuestDetails details = client.gui.screen().children().stream().filter(LinearQuestDetails.class::isInstance)
+                    .map(LinearQuestDetails.class::cast).findFirst().orElseThrow();
+            client.gui.screen().setFocused(details);
+        });
+    }
+
+    void assertInventory(QuestNetworkScenario<?, ?> scenario, int matching) {
+        QuestTestAssertions.equal(scenario.fromPlayer(player -> player.getInventory().getItem(35).getCount()), matching);
+        QuestTestAssertions.equal(scenario.fromPlayer(player -> player.getInventory().getItem(0).getCount()), 7);
+        QuestTestAssertions.equal(scenario.fromPlayer(player -> player.getInventory().getItem(1).getCount()), 7);
+        context.waitFor(client -> client.player.getInventory().getItem(35).getCount() == matching);
+        context.runOnClient(client -> {
+            QuestTestAssertions.equal(client.player.getInventory().getItem(0).getCount(), 7);
+            QuestTestAssertions.equal(client.player.getInventory().getItem(1).getCount(), 7);
+        });
     }
 
     void slayEntity() {

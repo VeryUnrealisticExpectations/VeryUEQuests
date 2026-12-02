@@ -133,8 +133,10 @@ public class QuestNetworkScenario<T, P> implements AutoCloseable {
 
     @Override
     public void close() {
+        context.runOnClient(client -> InventoryRenderedProgress.stop());
         context.setScreen(() -> null);
         onPlayer(player -> {
+            InventoryActionTiming.stop();
             QuestData current = QuestReloadDelegate.INSTANCE.getData();
             var quests = new HashMap<>(current.quests());
             var sections = new HashMap<>(current.sections());

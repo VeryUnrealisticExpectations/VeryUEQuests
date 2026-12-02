@@ -7,6 +7,7 @@ import dev.veryue.vuequests.VeryUERegistries;
 import dev.veryue.vuequests.registry.CriteriaTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.profiling.Profiler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -94,6 +95,7 @@ public class Criteria<T> {
     }
 
     public boolean meetsCriteria(T value) {
+        Profiler.get().incrementCounter("vuequests.criteria_matches");
         return matcher.test(value);
     }
 

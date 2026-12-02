@@ -3,6 +3,16 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+sourceSets.test.java.srcDir 'src/testFixtures/java'
+
+tasks.register('verifyInventoryCriteria', JavaExec) {
+    group = 'verification'
+    description = 'Verifies registry-aware item criteria and NBT equality semantics.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.veryue.vuequests.models.criteria.InventoryCriteriaVerification'
+}
+
 neoForge {
     neoFormVersion = neo_form_version
     addModdingDependenciesTo sourceSets.test

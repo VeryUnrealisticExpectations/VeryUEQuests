@@ -22,6 +22,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -93,11 +95,17 @@ public abstract class VeryUEMod {
     protected abstract void sendPayload(ServerPlayer player, CustomPacketPayload payload);
 
     protected void syncQuests(ServerPlayer player) {
-        syncTeamState(player);
-        boolean available = QuestReloadDelegate.INSTANCE.getResult().available();
-        sendPayload(player, new QuestAvailabilityPayload(available));
-        if (available && getUserManager().isReady(player.getUUID())) {
-            sendPayload(player, QuestSyncPayload.create(player));
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("vuequests.full_sync");
+        try {
+            syncTeamState(player);
+            boolean available = QuestReloadDelegate.INSTANCE.getResult().available();
+            sendPayload(player, new QuestAvailabilityPayload(available));
+            if (available && getUserManager().isReady(player.getUUID())) {
+                sendPayload(player, QuestSyncPayload.create(player));
+            }
+        } finally {
+            profiler.pop();
         }
     }
 
@@ -262,11 +270,17 @@ public abstract class VeryUEMod {
     }
 
     protected void syncProgress(ServerPlayer player) {
-        for (UUID recipient : getUserManager().getProgressRecipients(player.getUUID())) {
-            ServerPlayer member = player.level().getServer().getPlayerList().getPlayer(recipient);
-            if (member != null) {
-                sendProgress(member);
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("vuequests.progress_sync");
+        try {
+            for (UUID recipient : getUserManager().getProgressRecipients(player.getUUID())) {
+                ServerPlayer member = player.level().getServer().getPlayerList().getPlayer(recipient);
+                if (member != null) {
+                    sendProgress(member);
+                }
             }
+        } finally {
+            profiler.pop();
         }
     }
 
@@ -307,11 +321,17 @@ public abstract class VeryUEMod {
     }
 
     private boolean updatePlayerObjectives(ServerPlayer player) {
-        lastTravelPositions.put(player.getUUID(), GlobalPos.of(player.level().dimension(), player.blockPosition()));
-        lastExperienceLevels.put(player.getUUID(), player.experienceLevel);
-        return updatePlayerObjectives(player, QuestObjectiveTypes.COLLECT_ITEM, QuestObjectiveTypes.ADVANCEMENT,
-                QuestObjectiveTypes.EXPERIENCE_LEVELS, QuestObjectiveTypes.STATISTIC, QuestObjectiveTypes.TRAVEL_DIMENSION,
-                QuestObjectiveTypes.TRAVEL_BIOME, QuestObjectiveTypes.TRAVEL_COORDINATES, QuestObjectiveTypes.TRAVEL_STRUCTURE);
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("vuequests.inventory_refresh");
+        try {
+            lastTravelPositions.put(player.getUUID(), GlobalPos.of(player.level().dimension(), player.blockPosition()));
+            lastExperienceLevels.put(player.getUUID(), player.experienceLevel);
+            return updatePlayerObjectives(player, QuestObjectiveTypes.COLLECT_ITEM, QuestObjectiveTypes.ADVANCEMENT,
+                    QuestObjectiveTypes.EXPERIENCE_LEVELS, QuestObjectiveTypes.STATISTIC, QuestObjectiveTypes.TRAVEL_DIMENSION,
+                    QuestObjectiveTypes.TRAVEL_BIOME, QuestObjectiveTypes.TRAVEL_COORDINATES, QuestObjectiveTypes.TRAVEL_STRUCTURE);
+        } finally {
+            profiler.pop();
+        }
     }
 
     private void triggerPlayerObjectives(ServerPlayer player, QuestObjectiveSerializer<?>... types) {

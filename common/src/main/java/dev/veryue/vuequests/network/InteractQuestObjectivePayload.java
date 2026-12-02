@@ -8,6 +8,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.UUID;
 
@@ -21,8 +23,14 @@ public record InteractQuestObjectivePayload(UUID questId, UUID objectiveId) impl
             InteractQuestObjectivePayload::new);
 
     public boolean handle(ServerPlayer player) {
-        return VeryUEMod.INSTANCE.getUser(player.getUUID())
-                .map(user -> QuestReloadDelegate.INSTANCE.getData().interactWithObjective(user, player, questId, objectiveId)).orElse(false);
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("vuequests.objective_interaction");
+        try {
+            return VeryUEMod.INSTANCE.getUser(player.getUUID())
+                    .map(user -> QuestReloadDelegate.INSTANCE.getData().interactWithObjective(user, player, questId, objectiveId)).orElse(false);
+        } finally {
+            profiler.pop();
+        }
     }
 
     @Override
