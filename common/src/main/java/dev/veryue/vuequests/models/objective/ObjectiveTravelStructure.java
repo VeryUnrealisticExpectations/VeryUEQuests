@@ -57,7 +57,8 @@ public class ObjectiveTravelStructure extends BooleanQuestObjective<Identifier> 
         if (player == null) {
             return;
         }
-        if (context.getLevel().structureManager().getStructureWithPieceAt(player.blockPosition(), criteria::meetsCriteria).isValid()) {
+        if (context.getLevel().structureManager().getStructureWithPieceAt(player.blockPosition(),
+                structure -> criteria.meetsCriteria(structure, context.matching())).isValid()) {
             progress.setCurrentProgress(true);
         }
     }

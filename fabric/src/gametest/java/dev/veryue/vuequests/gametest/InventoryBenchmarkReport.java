@@ -63,6 +63,7 @@ public class InventoryBenchmarkReport {
         counters.put("slotsVisited", InventoryTestCounters.slots);
         counters.put("matcherCalls", InventoryTestCounters.matches);
         counters.put("nbtChecks", InventoryTestCounters.nbtChecks);
+        counters.put("customDataExtractions", InventoryTestCounters.customDataExtractions);
         counters.put("progressPackets", InventoryTestCounters.packets);
         counters.put("progressPayloadBytes", InventoryTestCounters.packetBytes);
         replays.add(counters);

@@ -59,7 +59,7 @@ public class ObjectiveTravelCoordinates extends BooleanQuestObjective<ObjectiveA
     @Override
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<ObjectiveArea, Boolean> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
-        if (player != null && criteria.meetsCriteria(context.getLevel().dimension().identifier()) && getValue().contains(player.blockPosition())) {
+        if (player != null && criteria.meetsCriteria(context.getLevel().dimension().identifier(), context.matching()) && getValue().contains(player.blockPosition())) {
             progress.setCurrentProgress(true);
         }
     }

@@ -1,5 +1,6 @@
 package dev.veryue.vuequests.gametest;
 
+import dev.veryue.vuequests.models.criteria.CriteriaContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -121,7 +122,7 @@ public class QuestInventoryBenchmark {
         Runnable matcher = () -> {
             int matches = 0;
             for (int index = 0; index < 128; index++) {
-                if (criteria.meetsCriteria(candidate)) {
+                if (criteria.meetsCriteria(candidate, CriteriaContext.UNCACHED)) {
                     matches++;
                 }
             }
@@ -165,11 +166,11 @@ public class QuestInventoryBenchmark {
             fill(helper, player.player, workload);
             reset(player);
         }
-        List<ObjectiveContext> contexts = active.stream().map(player -> ObjectiveContext.createContext(player.player.level())
-                .withParameter(ObjectiveContext.PLAYER, player.player).build()).toList();
         Runnable dispatch = () -> {
-            for (int index = 0; index < active.size(); index++) {
-                result = data.handleQuestTriggerChanges(active.get(index).user, QuestObjectiveTypes.COLLECT_ITEM, contexts.get(index));
+            for (QuestTestScenario<?, ?> player : active) {
+                ObjectiveContext context = ObjectiveContext.createContext(player.player.level())
+                        .withParameter(ObjectiveContext.PLAYER, player.player).build();
+                result = data.handleQuestTriggerChanges(player.user, QuestObjectiveTypes.COLLECT_ITEM, context);
             }
         };
         Runnable refresh = () -> active.forEach(player -> QuestScreenOpenedPayload.INSTANCE.handle(player.player));
@@ -195,7 +196,21 @@ public class QuestInventoryBenchmark {
         active.forEach(this::reset);
         report.replay(workload, "collect-dispatch", bytes, dispatch);
         long expectedChecks = InventoryTestCounters.matches;
+        long expectedExtractions = InventoryTestCounters.customDataExtractions;
         helper.assertTrue(workload.eligible() == 0 || workload.layout().equals("empty") || expectedChecks > 0, "nonempty workload evaluated");
+        if (workload.tree().equals("nbt")) {
+            int slots = active.getFirst().player.getInventory().getContainerSize();
+            int extracted = switch (workload.layout()) {
+                case "empty", "missing" -> 0;
+                case "early" -> 1;
+                case "half" -> slots / 2;
+                default -> slots;
+            };
+            helper.assertValueEqual(expectedExtractions, (long) extracted * active.size(), "one extraction per visited custom-data component across objectives");
+            helper.assertValueEqual(InventoryTestCounters.nbtChecks, expectedExtractions * workload.eligible(), "every eligible objective still compares its own expected data");
+        } else if (List.of("exact", "presence", "reject", "tag").contains(workload.tree())) {
+            helper.assertValueEqual(expectedExtractions, 0L, "simple criteria avoid custom-data extraction");
+        }
         active.forEach(this::reset);
         report.replay(workload, "full-refresh-changed", bytes, refresh);
         if (expectedProgressForPackets(workload)) {
@@ -207,6 +222,7 @@ public class QuestInventoryBenchmark {
         active.forEach(this::reset);
         report.replay(workload, "collect-repeat", bytes, dispatch);
         helper.assertValueEqual(InventoryTestCounters.matches, expectedChecks, "reset preserves matcher workload");
+        helper.assertValueEqual(InventoryTestCounters.customDataExtractions, expectedExtractions, "each refresh extracts its own data");
         int occupied = workload.layout().equals("empty") ? 0 : workload.layout().equals("half")
                 ? active.get(0).player.getInventory().getContainerSize() / 2 : active.get(0).player.getInventory().getContainerSize();
         int expectedProgress = switch (workload.layout()) {

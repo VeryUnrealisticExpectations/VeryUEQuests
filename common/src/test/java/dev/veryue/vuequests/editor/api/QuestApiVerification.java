@@ -1,5 +1,6 @@
 package dev.veryue.vuequests.editor.api;
 
+import dev.veryue.vuequests.models.criteria.CriteriaContext;
 import net.minecraft.world.entity.EntityTypes;
 import com.google.common.collect.ImmutableMap;
 import dev.veryue.vuequests.editor.api.models.QuestApiDocument;
@@ -162,7 +163,7 @@ public class QuestApiVerification {
                 "An item objective has a quantity and a single display icon");
         ItemStack namedLog = new ItemStack(Items.OAK_LOG);
         namedLog.set(DataComponents.CUSTOM_NAME, Component.literal("Quest log"));
-        check(namedCollect.getCriteria().meetsCriteria(namedLog), "Native item component value decoded");
+        check(namedCollect.getCriteria().meetsCriteria(namedLog, CriteriaContext.UNCACHED), "Native item component value decoded");
         check(request.objectives().get(1).getValue().equals(42), "Custom codec fields preserved");
         check(request.objectives().get(0).getObjectiveId() != null && request.rewards().get(0).getRewardId() != null, "Generated child UUIDs");
         QuestApiDocument document = new QuestApiDocument(List.of(), ops, ignored -> false);

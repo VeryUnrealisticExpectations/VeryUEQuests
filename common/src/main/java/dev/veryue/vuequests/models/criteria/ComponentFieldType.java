@@ -6,8 +6,17 @@ import com.mojang.serialization.DataResult;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 public record ComponentFieldType<V>(Codec<V> codec, BiPredicate<V, V> equality, Optional<ComponentFieldRange<V>> range) {
+    @SuppressWarnings("unchecked")
+    public Predicate<V> compileEquality(V expected) {
+        if (equality instanceof CompiledComponentEquality<?> compiler) {
+            return ((CompiledComponentEquality<V>) compiler).compile(expected);
+        }
+        return actual -> equality.test(expected, actual);
+    }
+
     public static <V> ComponentFieldType<V> value(Codec<V> codec) {
         return value(codec, Objects::deepEquals);
     }

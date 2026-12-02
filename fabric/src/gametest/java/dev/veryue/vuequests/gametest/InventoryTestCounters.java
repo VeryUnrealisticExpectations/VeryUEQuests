@@ -16,6 +16,7 @@ public class InventoryTestCounters {
     public static long slots;
     public static long matches;
     public static long nbtChecks;
+    public static long customDataExtractions;
     public static long packets;
     public static long packetBytes;
     public static long fullSyncPackets;
@@ -44,6 +45,7 @@ public class InventoryTestCounters {
         slots = 0;
         matches = 0;
         nbtChecks = 0;
+        customDataExtractions = 0;
         packets = 0;
         packetBytes = 0;
         fullSyncPackets = 0;

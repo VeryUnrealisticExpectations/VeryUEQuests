@@ -102,6 +102,7 @@ public class InventoryProfiler implements ProfilerFiller {
         switch (name) {
             case "vuequests.criteria_matches" -> InventoryTestCounters.matches += amount;
             case "vuequests.nbt_checks" -> InventoryTestCounters.nbtChecks += amount;
+            case "vuequests.custom_data_extractions" -> InventoryTestCounters.customDataExtractions += amount;
             default -> {}
         }
     }

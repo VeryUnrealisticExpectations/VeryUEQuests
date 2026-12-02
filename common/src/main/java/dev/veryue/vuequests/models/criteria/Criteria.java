@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.profiling.Profiler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 
 public class Criteria<T> {
     public static final int MAX_DEPTH = 16;
@@ -18,7 +18,7 @@ public class Criteria<T> {
 
     private final CriteriaTarget<T> target;
     private final Criterion<?> tree;
-    private final Predicate<T> matcher;
+    private final BiPredicate<T, CriteriaContext> matcher;
     private volatile Component description;
 
     public Criteria(CriteriaTarget<T> target, Criterion<?> tree) {
@@ -94,9 +94,9 @@ public class Criteria<T> {
         return exactId(tree);
     }
 
-    public boolean meetsCriteria(T value) {
+    public boolean meetsCriteria(T value, CriteriaContext context) {
         Profiler.get().incrementCounter("vuequests.criteria_matches");
-        return matcher.test(value);
+        return matcher.test(value, context);
     }
 
     public Component description() {

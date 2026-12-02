@@ -54,7 +54,7 @@ public class ObjectiveTravelBiome extends BooleanQuestObjective<Identifier> {
     @Override
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<Identifier, Boolean> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
-        if (player != null && criteria.meetsCriteria(context.getLevel().getBiome(player.blockPosition()))) {
+        if (player != null && criteria.meetsCriteria(context.getLevel().getBiome(player.blockPosition()), context.matching())) {
             progress.setCurrentProgress(true);
         }
     }

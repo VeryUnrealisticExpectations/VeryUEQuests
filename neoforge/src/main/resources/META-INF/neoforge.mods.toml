@@ -12,6 +12,9 @@ description = '''${description}'''
 [[mixins]]
 config = "vuequests.client.mixins.json"
 
+[[mixins]]
+config = "vuequests.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

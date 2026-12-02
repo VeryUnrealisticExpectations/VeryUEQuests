@@ -1,5 +1,6 @@
 package dev.veryue.vuequests.models.objective;
 
+import dev.veryue.vuequests.models.criteria.CriteriaContext;
 import com.mojang.serialization.Codec;
 import dev.veryue.vuequests.VeryUERegistries;
 import dev.veryue.vuequests.models.ObjectiveContext;
@@ -68,7 +69,7 @@ public abstract class QuestObjective<T, TYPE> {
         }
         List<ItemStack> matching = BuiltInRegistries.ITEM.stream()
                 .map(Item::getDefaultInstance)
-                .filter(stack -> !stack.isEmpty() && criteria.meetsCriteria(stack))
+                .filter(stack -> !stack.isEmpty() && criteria.meetsCriteria(stack, CriteriaContext.UNCACHED))
                 .toList();
         return matching.isEmpty() ? List.of(getIconStack()) : matching;
     }

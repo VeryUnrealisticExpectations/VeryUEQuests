@@ -1,8 +1,8 @@
 package dev.veryue.vuequests.models.criteria;
 
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 
 @FunctionalInterface
 public interface CriterionCompiler<V> {
-    <T> Predicate<T> compile(CriteriaTarget<T> domain, V value);
+    <T> BiPredicate<T, CriteriaContext> compile(CriteriaTarget<T> domain, V value);
 }

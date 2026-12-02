@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 
 public record ComponentCondition<C>(DataComponentType<C> component, Optional<C> expected,
                                     Optional<DoubleRange> range, Optional<DoubleRange> remainingPercent,
@@ -67,36 +67,36 @@ public record ComponentCondition<C>(DataComponentType<C> component, Optional<C> 
             if (checks.isEmpty() || checks.stream().map(ComponentFieldCheck::path).distinct().count() != checks.size()) {
                 return DataResult.error(() -> "Choose at least one component field and check each field once");
             }
-            return compileFields(checks).map(matcher -> this);
+            return compileFields(checks).map(_ -> this);
         }
         return DataResult.success(this);
     }
 
-    public boolean matches(ItemStack stack) {
-        return compile().test(stack);
+    public boolean matches(ItemStack stack, CriteriaContext context) {
+        return compile().test(stack, context);
     }
 
-    public Predicate<ItemStack> compile() {
+    public BiPredicate<ItemStack, CriteriaContext> compile() {
         return fields.map(checks -> compileFields(checks).getOrThrow()).orElse(this::matchesComponent);
     }
 
-    private DataResult<Predicate<ItemStack>> compileFields(List<ComponentFieldCheck> checks) {
-        List<Predicate<ItemStack>> matchers = new ArrayList<>();
+    private DataResult<BiPredicate<ItemStack, CriteriaContext>> compileFields(List<ComponentFieldCheck> checks) {
+        List<BiPredicate<ItemStack, CriteriaContext>> matchers = new ArrayList<>();
         for (ComponentFieldCheck check : checks) {
             Optional<ComponentField<?, ?>> field = ComponentFields.get(component, check.path());
             if (field.isEmpty()) {
                 return DataResult.error(() -> "No component field registered for "
                         + BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(component) + " at " + check.path());
             }
-            DataResult<Predicate<ItemStack>> matcher = field.get().compile(check);
+            DataResult<BiPredicate<ItemStack, CriteriaContext>> matcher = field.get().compile(check);
             if (matcher.error().isPresent()) {
                 return DataResult.error(() -> field.get().label() + ": " + matcher.error().orElseThrow().message());
             }
             matchers.add(matcher.getOrThrow());
         }
-        return DataResult.success(stack -> {
-            for (Predicate<ItemStack> matcher : matchers) {
-                if (!matcher.test(stack)) {
+        return DataResult.success((stack, context) -> {
+            for (BiPredicate<ItemStack, CriteriaContext> matcher : matchers) {
+                if (!matcher.test(stack, context)) {
                     return false;
                 }
             }
@@ -104,7 +104,7 @@ public record ComponentCondition<C>(DataComponentType<C> component, Optional<C> 
         });
     }
 
-    private boolean matchesComponent(ItemStack stack) {
+    private boolean matchesComponent(ItemStack stack, CriteriaContext context) {
         if (remainingPercent.isPresent()) {
             return matchesRemainingDurability(stack, remainingPercent.get());
         }

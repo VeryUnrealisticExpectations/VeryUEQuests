@@ -62,6 +62,8 @@ loom.runs.clientGameTest {
 loom.runs {
     questInventoryClientBenchmark {
         inherit clientGameTest
+        vmArg '-Xms128m'
+        vmArg "-Xmx${providers.gradleProperty('inventoryHeap').getOrElse('1G')}"
         setConfigName('Quest Inventory Client Benchmark')
         runDir('build/run/questInventoryClientBenchmark')
         property 'vuequests.tests.inventoryClientBenchmark', 'true'
@@ -71,6 +73,8 @@ loom.runs {
     }
     questInventoryBenchmark {
         inherit gameTest
+        vmArg '-Xms128m'
+        vmArg "-Xmx${providers.gradleProperty('inventoryHeap').getOrElse('1G')}"
         setConfigName('Quest Inventory Benchmark')
         runDir('build/run/questInventoryBenchmark')
         property 'fabric-api.gametest.filter', 'vuequests_tests:quest_inventory_benchmark_*'

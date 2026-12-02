@@ -90,7 +90,7 @@ public class ObjectiveCollectItem extends CountedQuestObjective<ItemStackTemplat
         int itemCount = 0;
         for (int slot = 0; slot < inventory.getContainerSize() && itemCount < count; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && criteria.meetsCriteria(stack)) {
+            if (!stack.isEmpty() && criteria.meetsCriteria(stack, context.matching())) {
                 itemCount += Math.min(count - itemCount, stack.getCount());
             }
         }

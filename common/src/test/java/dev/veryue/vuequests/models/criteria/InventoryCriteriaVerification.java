@@ -36,28 +36,29 @@ public class InventoryCriteriaVerification {
         for (int bytes : new int[]{64, 1024, 8192, 32768}) {
             Criteria<ItemStack> criteria = InventoryCriteriaFixture.heavy(registries, bytes);
             ItemStack stack = InventoryCriteriaFixture.stack(bytes, 1, false);
-            check(criteria.meetsCriteria(stack), "Equal nested data " + bytes);
+            check(criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "Equal nested data " + bytes);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(InventoryCriteriaFixture.payload(bytes, true, false)));
-            check(criteria.meetsCriteria(stack), "Compound key order " + bytes);
+            check(criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "Compound key order " + bytes);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(InventoryCriteriaFixture.payload(bytes, false, true)));
-            check(!criteria.meetsCriteria(stack), "In-place component mutation " + bytes);
-            check(!criteria.meetsCriteria(new ItemStack(Items.DIAMOND)), "Missing component " + bytes);
-            check(!criteria.meetsCriteria(new ItemStack(Items.EMERALD)), "Wrong ID " + bytes);
+            check(!criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "In-place component mutation " + bytes);
+            check(!criteria.meetsCriteria(new ItemStack(Items.DIAMOND), CriteriaContext.UNCACHED), "Missing component " + bytes);
+            check(!criteria.meetsCriteria(new ItemStack(Items.EMERALD), CriteriaContext.UNCACHED), "Wrong ID " + bytes);
         }
         JsonObject heavy = InventoryCriteriaFixture.customData(1024);
         Criteria<ItemStack> nested = InventoryCriteriaFixture.decode(registries, InventoryCriteriaFixture.group("and",
                 InventoryCriteriaFixture.group("or", InventoryCriteriaFixture.exact("minecraft:emerald"), heavy),
                 InventoryCriteriaFixture.group("not", InventoryCriteriaFixture.exact("minecraft:emerald"))));
-        check(nested.meetsCriteria(InventoryCriteriaFixture.stack(1024, 1, false)), "Nested Boolean match");
-        check(!nested.meetsCriteria(InventoryCriteriaFixture.stack(1024, 1, true)), "Nested Boolean rejection");
+        check(nested.meetsCriteria(InventoryCriteriaFixture.stack(1024, 1, false), CriteriaContext.UNCACHED), "Nested Boolean match");
+        check(!nested.meetsCriteria(InventoryCriteriaFixture.stack(1024, 1, true), CriteriaContext.UNCACHED), "Nested Boolean rejection");
         verifyNativeValues(registries);
+        checks += CustomDataMatchingVerification.verify(registries);
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
         try {
             ItemStack large = InventoryCriteriaFixture.stack(32768, 1, false);
             ItemStack.STREAM_CODEC.encode(buffer, large);
             ItemStack decoded = ItemStack.STREAM_CODEC.decode(buffer);
-            check(InventoryCriteriaFixture.heavy(registries, 32768).meetsCriteria(decoded), "32 KiB native network codec");
+            check(InventoryCriteriaFixture.heavy(registries, 32768).meetsCriteria(decoded, CriteriaContext.UNCACHED), "32 KiB native network codec");
         } finally {
             buffer.release();
         }
@@ -78,9 +79,9 @@ public class InventoryCriteriaVerification {
                     JsonParser.parseString("""
                             {"id":"minecraft:diamond_sword","components":{"%s":{"minecraft:sharpness":2}}}
                             """.formatted(component))).getOrThrow();
-            check(mixedCriteria.meetsCriteria(sword), "Durability with " + component);
+            check(mixedCriteria.meetsCriteria(sword, CriteriaContext.UNCACHED), "Durability with " + component);
             sword.setDamageValue(sword.getMaxDamage() - 1);
-            check(!mixedCriteria.meetsCriteria(sword), "Durability rejects " + component);
+            check(!mixedCriteria.meetsCriteria(sword, CriteriaContext.UNCACHED), "Durability rejects " + component);
         }
         check(Criteria.codec(CriteriaTarget.ITEM).parse(registries.createSerializationContext(JsonOps.INSTANCE),
                 JsonParser.parseString("{\"type\":\"and\",\"value\":[]}")).error().isPresent(), "Empty group rejected");
@@ -99,13 +100,13 @@ public class InventoryCriteriaVerification {
         Criteria<ItemStack> criteria = InventoryCriteriaFixture.decode(registries, json);
         ItemStack stack = new ItemStack(Items.DIAMOND);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(expected));
-        check(criteria.meetsCriteria(stack), "Native arrays preserve JSON equality");
+        check(criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "Native arrays preserve JSON equality");
         expected.putDouble("number", 1d);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(expected));
-        check(criteria.meetsCriteria(stack), "Supported numeric equality");
+        check(criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "Supported numeric equality");
         expected.putIntArray("ints", new int[]{5, 4});
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(expected));
-        check(!criteria.meetsCriteria(stack), "Ordered arrays reject permutation");
+        check(!criteria.meetsCriteria(stack, CriteriaContext.UNCACHED), "Ordered arrays reject permutation");
     }
 
     static void check(boolean passed, String label) {

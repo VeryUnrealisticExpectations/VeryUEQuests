@@ -76,7 +76,7 @@ public class ObjectiveSubmitItem extends CountedQuestObjective<ItemStackTemplate
         int submitted = current;
         for (int slot = 0; slot < inventory.getContainerSize() && submitted < getCount(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && criteria.meetsCriteria(stack)) {
+            if (!stack.isEmpty() && criteria.meetsCriteria(stack, context.matching())) {
                 int taken = Math.min(getCount() - submitted, stack.getCount());
                 stack.shrink(taken);
                 submitted += taken;

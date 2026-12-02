@@ -50,7 +50,7 @@ public class ObjectiveTravelDimension extends BooleanQuestObjective<Identifier> 
 
     @Override
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<Identifier, Boolean> progress, ObjectiveContext context) {
-        if (criteria.meetsCriteria(context.getLevel().dimension().identifier())) {
+        if (criteria.meetsCriteria(context.getLevel().dimension().identifier(), context.matching())) {
             progress.setCurrentProgress(true);
         }
     }

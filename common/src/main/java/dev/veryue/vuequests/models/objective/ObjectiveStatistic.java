@@ -68,7 +68,7 @@ public class ObjectiveStatistic extends CountedQuestObjective<Stat<?>> {
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<Stat<?>, Integer> progress, ObjectiveContext context) {
         ServerPlayer player = context.getParamOrNull(ObjectiveContext.PLAYER);
         Stat<?> changed = context.getParamOrNull(ObjectiveContext.STATISTIC);
-        if (player != null && (changed == null || (changed.getType() == getValue().getType() && criteria.meetsCriteria(valueId(changed))))) {
+        if (player != null && (changed == null || (changed.getType() == getValue().getType() && criteria.meetsCriteria(valueId(changed), context.matching())))) {
             progress.setCurrentProgress(Math.max(getProgressCount(progress.getCurrentProgress()), Math.min(getCount(), player.getStats().getValue(getValue()))));
         }
     }

@@ -1,26 +1,23 @@
 package dev.veryue.vuequests.registry;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import dev.veryue.vuequests.models.criteria.ComponentCondition;
 import dev.veryue.vuequests.models.criteria.ComponentField;
 import dev.veryue.vuequests.models.criteria.ComponentFieldType;
+import dev.veryue.vuequests.models.criteria.nbt.CustomDataField;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.Consumable;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
@@ -61,19 +58,15 @@ public class VanillaComponentFields {
         ComponentFields.register(ComponentField.of(DataComponents.CUSTOM_MODEL_DATA, List.of(),
                 "First model number", ComponentFieldType.number(Codec.FLOAT), 0F, value -> value.getFloat(0))
                 .forExistingChecks());
-        ComponentFields.register(ComponentField.of(DataComponents.CUSTOM_DATA, List.of(),
-                "Custom data", ComponentFieldType.value(CompoundTag.CODEC, VanillaComponentFields::sameCustomData),
-                new CompoundTag(), CustomData::copyTag)
+        CustomDataField customData = new CustomDataField();
+        ComponentFields.register(new ComponentField<>(DataComponents.CUSTOM_DATA, List.of(),
+                "Custom data", ComponentFieldType.value(CompoundTag.CODEC, customData),
+                CompoundTag::new, customData)
                 .withDocumentation("Minecraft Wiki", URI.create("https://minecraft.wiki/w/Data_component_format#custom_data")));
     }
 
     private static <V> void scalar(DataComponentType<V> component, String label, ComponentFieldType<V> type, V example) {
         ComponentFields.register(ComponentField.of(component, List.of(), label, type, example, value -> value));
-    }
-
-    private static boolean sameCustomData(CompoundTag left, CompoundTag right) {
-        Profiler.get().incrementCounter("vuequests.nbt_checks");
-        return NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, left).equals(NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE, right));
     }
 
     private static void registerDamage() {

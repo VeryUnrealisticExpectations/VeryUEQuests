@@ -45,7 +45,7 @@ public class ObjectiveGetAdvancement extends BooleanQuestObjective<Identifier> {
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<Identifier, Boolean> objectiveProgress, ObjectiveContext context) {
         Identifier earned = context.getParamOrNull(ObjectiveContext.ADVANCEMENT);
         if (earned != null) {
-            if (criteria.meetsCriteria(earned)) {
+            if (criteria.meetsCriteria(earned, context.matching())) {
                 objectiveProgress.setCurrentProgress(true);
             }
             return;
@@ -64,7 +64,7 @@ public class ObjectiveGetAdvancement extends BooleanQuestObjective<Identifier> {
             return;
         }
         for (AdvancementHolder advancement : player.level().getServer().getAdvancements().getAllAdvancements()) {
-            if (criteria.meetsCriteria(advancement.id()) && player.getAdvancements().getOrStartProgress(advancement).isDone()) {
+            if (criteria.meetsCriteria(advancement.id(), context.matching()) && player.getAdvancements().getOrStartProgress(advancement).isDone()) {
                 objectiveProgress.setCurrentProgress(true);
                 return;
             }

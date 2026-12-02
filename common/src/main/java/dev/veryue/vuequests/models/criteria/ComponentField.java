@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -55,7 +56,7 @@ public record ComponentField<C, V>(DataComponentType<C> component, List<String> 
         return new ComponentField<>(component, path, label, type, example, getter, documentation, false);
     }
 
-    DataResult<Predicate<ItemStack>> compile(ComponentFieldCheck check) {
+    DataResult<BiPredicate<ItemStack, CriteriaContext>> compile(ComponentFieldCheck check) {
         if (check.range().isPresent()) {
             return type.range().map(range -> range.validate(check.range().get())
                             .map(bounds -> match(value -> range.contains(value, bounds))))
@@ -64,11 +65,19 @@ public record ComponentField<C, V>(DataComponentType<C> component, List<String> 
         return type.codec().parse(check.expected().orElseThrow())
                 .flatMap(expected -> type.range().filter(range -> !range.accepts(expected)).isPresent()
                         ? DataResult.error(() -> "Value lies outside the component field bounds") : DataResult.success(expected))
-                .map(expected -> match(value -> type.equality().test(expected, value)));
+                .map(expected -> match(type.compileEquality(expected)));
     }
 
-    private Predicate<ItemStack> match(Predicate<V> comparison) {
-        return stack -> {
+    @SuppressWarnings("unchecked")
+    private BiPredicate<ItemStack, CriteriaContext> match(Predicate<V> comparison) {
+        if (getter instanceof ComponentFieldMatcher<?, ?> matcher) {
+            ComponentFieldMatcher<C, V> specialized = (ComponentFieldMatcher<C, V>) matcher;
+            return (stack, context) -> {
+                C value = stack.get(component);
+                return value != null && specialized.matches(value, stack, comparison, context);
+            };
+        }
+        return (stack, context) -> {
             C value = stack.get(component);
             return value != null && getter.apply(value, stack).filter(comparison).isPresent();
         };

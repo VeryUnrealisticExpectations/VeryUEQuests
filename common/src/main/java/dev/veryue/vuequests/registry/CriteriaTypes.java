@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import dev.veryue.vuequests.VeryUEConstants;
 import dev.veryue.vuequests.VeryUERegistries;
 import dev.veryue.vuequests.models.criteria.ComponentCondition;
+import dev.veryue.vuequests.models.criteria.CriteriaContext;
 import dev.veryue.vuequests.models.criteria.CriteriaTarget;
 import dev.veryue.vuequests.models.criteria.CriteriaType;
 import dev.veryue.vuequests.models.criteria.Criterion;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -79,42 +81,43 @@ public class CriteriaTypes {
                 }));
     }
 
-    private static <T> Predicate<T> exact(CriteriaTarget<T> domain, Identifier expected) {
+    private static <T> BiPredicate<T, CriteriaContext> exact(CriteriaTarget<T> domain, Identifier expected) {
         Function<T, Identifier> id = domain.id();
-        return value -> expected.equals(id.apply(value));
+        return (value, context) -> expected.equals(id.apply(value));
     }
 
-    private static <T> Predicate<T> namespace(CriteriaTarget<T> domain, String expected) {
+    private static <T> BiPredicate<T, CriteriaContext> namespace(CriteriaTarget<T> domain, String expected) {
         Function<T, Identifier> id = domain.id();
-        return value -> {
+        return (value, context) -> {
             Identifier candidate = id.apply(value);
             return candidate != null && expected.equals(candidate.getNamespace());
         };
     }
 
-    private static <T> Predicate<T> tag(CriteriaTarget<T> domain, Identifier expected) {
-        return domain.tag().apply(expected);
+    private static <T> BiPredicate<T, CriteriaContext> tag(CriteriaTarget<T> domain, Identifier expected) {
+        Predicate<T> tag = domain.tag().apply(expected);
+        return (value, context) -> tag.test(value);
     }
 
-    private static <T> Predicate<T> component(CriteriaTarget<T> domain, ComponentCondition<?> expected) {
+    private static <T> BiPredicate<T, CriteriaContext> component(CriteriaTarget<T> domain, ComponentCondition<?> expected) {
         Function<T, ItemStack> stack = domain.stack();
-        Predicate<ItemStack> matches = expected.compile();
-        return value -> matches.test(stack.apply(value));
+        BiPredicate<ItemStack, CriteriaContext> matches = expected.compile();
+        return (value, context) -> matches.test(stack.apply(value), context);
     }
 
     private static boolean hasItemStack(CriteriaTarget<?> target) {
         return target.stack() != null;
     }
 
-    private static <T> Predicate<T> durability(CriteriaTarget<T> domain, DoubleRange expected) {
+    private static <T> BiPredicate<T, CriteriaContext> durability(CriteriaTarget<T> domain, DoubleRange expected) {
         Function<T, ItemStack> stack = domain.stack();
-        return value -> ComponentCondition.matchesRemainingDurability(stack.apply(value), expected);
+        return (value, context) -> ComponentCondition.matchesRemainingDurability(stack.apply(value), expected);
     }
 
-    private static <T> Predicate<T> enchantmentTag(CriteriaTarget<T> domain, Identifier expected) {
+    private static <T> BiPredicate<T, CriteriaContext> enchantmentTag(CriteriaTarget<T> domain, Identifier expected) {
         TagKey<Enchantment> tag = TagKey.create(Registries.ENCHANTMENT, expected);
         Function<T, ItemStack> stack = domain.stack();
-        return value -> {
+        return (value, context) -> {
             ItemStack candidate = stack.apply(value);
             return hasEnchantment(candidate, DataComponents.ENCHANTMENTS, tag)
                     || hasEnchantment(candidate, DataComponents.STORED_ENCHANTMENTS, tag);
@@ -133,19 +136,19 @@ public class CriteriaTypes {
         return false;
     }
 
-    private static <T> Predicate<T> and(CriteriaTarget<T> domain, List<Criterion<?>> values) {
+    private static <T> BiPredicate<T, CriteriaContext> and(CriteriaTarget<T> domain, List<Criterion<?>> values) {
         return matchGroup(domain, values, true);
     }
 
-    private static <T> Predicate<T> or(CriteriaTarget<T> domain, List<Criterion<?>> values) {
+    private static <T> BiPredicate<T, CriteriaContext> or(CriteriaTarget<T> domain, List<Criterion<?>> values) {
         return matchGroup(domain, values, false);
     }
 
-    private static <T> Predicate<T> matchGroup(CriteriaTarget<T> domain, List<Criterion<?>> values, boolean matchAll) {
-        List<Predicate<T>> matchers = values.stream().map(value -> value.compile(domain)).toList();
-        return value -> {
-            for (Predicate<T> matcher : matchers) {
-                if (matcher.test(value) != matchAll) {
+    private static <T> BiPredicate<T, CriteriaContext> matchGroup(CriteriaTarget<T> domain, List<Criterion<?>> values, boolean matchAll) {
+        List<BiPredicate<T, CriteriaContext>> matchers = values.stream().map(value -> value.compile(domain)).toList();
+        return (value, context) -> {
+            for (BiPredicate<T, CriteriaContext> matcher : matchers) {
+                if (matcher.test(value, context) != matchAll) {
                     return !matchAll;
                 }
             }
@@ -153,7 +156,7 @@ public class CriteriaTypes {
         };
     }
 
-    private static <T> Predicate<T> not(CriteriaTarget<T> domain, List<Criterion<?>> values) {
+    private static <T> BiPredicate<T, CriteriaContext> not(CriteriaTarget<T> domain, List<Criterion<?>> values) {
         return or(domain, values).negate();
     }
 

@@ -3,6 +3,7 @@ package dev.veryue.vuequests.gametest;
 import dev.veryue.vuequests.data.quest.QuestData;
 import dev.veryue.vuequests.data.quest.QuestReloadDelegate;
 import dev.veryue.vuequests.models.criteria.Criteria;
+import dev.veryue.vuequests.models.criteria.nbt.CustomDataView;
 import dev.veryue.vuequests.models.objective.ObjectiveCollectItem;
 import dev.veryue.vuequests.models.objective.ObjectiveSubmitItem;
 import dev.veryue.vuequests.models.quest.Quest;
@@ -31,6 +32,7 @@ public class QuestInventoryGameTests {
         scenario.openMenu();
         scenario.assertNoProgress();
         ItemStack mutable = InventoryCriteriaFixture.stack(8192, 2, false);
+        helper.assertTrue((Object) mutable.get(DataComponents.CUSTOM_DATA) instanceof CustomDataView, "native custom-data projection is installed");
         scenario.player.getInventory().setItem(35, mutable);
         scenario.openMenu();
         scenario.assertProgress(2);
@@ -55,6 +57,7 @@ public class QuestInventoryGameTests {
             InventoryTestCounters.selectedInventory = null;
         }
         helper.assertValueEqual(InventoryTestCounters.matches, 0L, "completed objectives skip matching");
+        helper.assertValueEqual(InventoryTestCounters.customDataExtractions, 0L, "completed objectives skip extraction");
         helper.succeed();
     }
 
@@ -136,6 +139,7 @@ public class QuestInventoryGameTests {
             InventoryTestCounters.selectedInventory = null;
         }
         helper.assertValueEqual(InventoryTestCounters.matches, 0L, "blocked collect skips matching");
+        helper.assertValueEqual(InventoryTestCounters.customDataExtractions, 0L, "blocked collect skips extraction");
         helper.succeed();
     }
 }

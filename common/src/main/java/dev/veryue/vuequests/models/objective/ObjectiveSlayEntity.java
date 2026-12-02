@@ -73,7 +73,7 @@ public class ObjectiveSlayEntity extends CountedQuestObjective<EntityType<?>> {
     public void incrementObjectiveProgress(User user, QuestObjectiveProgress<EntityType<?>, Integer> objectiveProgress, ObjectiveContext context) {
         Entity entity = context.getParamOrNull(ObjectiveContext.ENTITY);
         int currentProgress = getProgressCount(objectiveProgress.getCurrentProgress());
-        if (entity != null && currentProgress < getCount() && criteria.meetsCriteria(entity.getType())) {
+        if (entity != null && currentProgress < getCount() && criteria.meetsCriteria(entity.getType(), context.matching())) {
             objectiveProgress.setCurrentProgress(currentProgress + 1);
         }
     }

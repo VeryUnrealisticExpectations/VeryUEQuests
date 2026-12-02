@@ -1,5 +1,4 @@
 import com.github.gradle.node.npm.task.NpmTask
-import org.gradle.jvm.tasks.Jar
 
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4' apply false

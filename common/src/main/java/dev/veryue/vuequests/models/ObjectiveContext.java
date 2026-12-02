@@ -1,6 +1,7 @@
 package dev.veryue.vuequests.models;
 
 import com.google.common.collect.Maps;
+import dev.veryue.vuequests.models.criteria.CriteriaContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,7 @@ public class ObjectiveContext {
 
     private final ServerLevel level;
     private final Map<ObjectiveContextParameter<?>, Object> params;
+    private CriteriaContext matching;
 
     public ObjectiveContext(ServerLevel level, Map<ObjectiveContextParameter<?>, Object> params) {
         this.level = level;
@@ -29,6 +31,13 @@ public class ObjectiveContext {
 
     public ServerLevel getLevel() {
         return level;
+    }
+
+    public CriteriaContext matching() {
+        if (matching == null) {
+            matching = new CriteriaContext();
+        }
+        return matching;
     }
 
     public boolean hasParam(ObjectiveContextParameter<?> param) {
